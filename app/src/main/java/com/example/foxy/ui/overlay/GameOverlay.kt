@@ -2,6 +2,7 @@ package com.example.foxy.ui.overlay
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -67,6 +69,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.foxy.R
 import com.example.foxy.ui.home.CountryFlag
 import com.example.foxy.ui.home.SignalBars
 import com.example.foxy.ui.theme.VeilColors
@@ -93,6 +96,10 @@ data class GameOverlayState(
     val uploadMbps: Float = 15.5f,
     val gamePriority: Boolean = true,
     val eagleEyeEnabled: Boolean = true,
+    val distanceEnabled: Boolean = true,
+    val shaderChamsEnabled: Boolean = false,
+    val shaderChamsStatus: String = "",
+    val selectedPackageName: String = "com.dts.freefireth",
     val boxEnabled: Boolean = false,
     val radarEnabled: Boolean = false,
     val fovEnabled: Boolean = false,
@@ -130,6 +137,8 @@ fun GameOverlay(
     onBoostChange: (BoostState) -> Unit = {},
     onTeleportTrigger: () -> Unit = {},
     onEagleEyeChange: (Boolean) -> Unit = {},
+    onDistanceChange: (Boolean) -> Unit = {},
+    onShaderChamsChange: (Boolean) -> Unit = {},
     onBoxChange: (Boolean) -> Unit = {},
     onRadarChange: (Boolean) -> Unit = {},
     onFovChange: (Boolean) -> Unit = {},
@@ -172,12 +181,17 @@ fun GameOverlay(
                     OverlayTab.Boost -> BoostContent(boost, onBoostChange, onTeleportTrigger, content)
                     OverlayTab.EagleEye -> EagleEyeContent(
                         enabled = state.eagleEyeEnabled,
+                        distanceEnabled = state.distanceEnabled,
+                        shaderChamsEnabled = state.shaderChamsEnabled,
+                        shaderChamsStatus = state.shaderChamsStatus,
                         boxEnabled = state.boxEnabled,
                         radarEnabled = state.radarEnabled,
                         fovEnabled = state.fovEnabled,
                         fovRadiusDp = state.fovRadiusDp,
                         lineEnabled = state.lineEnabled,
                         onToggle = onEagleEyeChange,
+                        onDistanceToggle = onDistanceChange,
+                        onShaderChamsToggle = onShaderChamsChange,
                         onBoxToggle = onBoxChange,
                         onRadarToggle = onRadarChange,
                         onFovToggle = onFovChange,
@@ -209,19 +223,25 @@ private fun HomeContent(
 }
 
 @Composable
-fun PingChip(pingMs: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+fun PingChip(
+    @Suppress("UNUSED_PARAMETER") pingMs: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF1C2A2D).copy(alpha = 0.88f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = "Mở bảng điều khiển", role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(Color(0xFF1C2A2D).copy(alpha = 0.92f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+            .clickable(onClickLabel = "Mở bảng điều khiển", role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(8.dp).background(VeilColors.Accent, CircleShape))
-        Text("$pingMs ms", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Image(
+            painter = painterResource(id = R.drawable.ic_foxy_logo),
+            contentDescription = "Foxy VPN",
+            modifier = Modifier.size(26.dp),
+        )
     }
 }
 
@@ -397,12 +417,17 @@ private fun ServerCard(state: GameOverlayState, onClick: () -> Unit) {
 @Composable
 private fun EagleEyeContent(
     enabled: Boolean,
+    distanceEnabled: Boolean,
+    shaderChamsEnabled: Boolean,
+    shaderChamsStatus: String,
     boxEnabled: Boolean,
     radarEnabled: Boolean,
     fovEnabled: Boolean,
     fovRadiusDp: Float,
     lineEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
+    onDistanceToggle: (Boolean) -> Unit,
+    onShaderChamsToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
     onRadarToggle: (Boolean) -> Unit,
     onFovToggle: (Boolean) -> Unit,
@@ -410,7 +435,7 @@ private fun EagleEyeContent(
     onLineToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val anyActive = enabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled
+    val anyActive = enabled && (distanceEnabled || shaderChamsEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
     val view = LocalView.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -420,7 +445,10 @@ private fun EagleEyeContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Mắt thần", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text("Mắt thần", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(if (enabled) "Đang mở các chức năng bên dưới" else "Bật để sử dụng các mục bên dưới", color = Soft, fontSize = 11.sp)
+            }
             Box(
                 Modifier.size(40.dp, 22.dp).clip(RoundedCornerShape(11.dp))
                     .background(if (enabled) VeilColors.Accent else Color.White.copy(alpha = 0.18f)).padding(2.5.dp),
@@ -441,6 +469,18 @@ private fun EagleEyeContent(
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
+            EagleEyeOptionRow(
+                title = "Khoảng cách",
+                subtitle = "Hiện khoảng cách [ID] Xm và thanh máu",
+                checked = distanceEnabled,
+                onToggle = onDistanceToggle,
+            )
+            EagleEyeOptionRow(
+                title = "Định vị (Bật trước khi chơi)",
+                subtitle = shaderChamsStatus.ifBlank { "Shader trắng đỏ qua Shizuku (tắt sẽ trả file gốc)" },
+                checked = shaderChamsEnabled,
+                onToggle = onShaderChamsToggle,
+            )
             EagleEyeOptionRow(
                 title = "Khung 4 cạnh (Box)",
                 subtitle = "Hiện 4 góc quanh mục tiêu",

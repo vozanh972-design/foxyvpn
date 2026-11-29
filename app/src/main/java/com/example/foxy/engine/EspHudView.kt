@@ -22,10 +22,11 @@ import kotlin.math.*
 class EspHudView(context: Context) : View(context) {
 
     // Các field giống bản gốc
-    @Volatile var espEnabled   = false
-    @Volatile var boxEnabled   = false
-    @Volatile var fovEnabled   = false
-    @Volatile var lineEnabled  = false
+    @Volatile var espEnabled      = false
+    @Volatile var distanceEnabled = false
+    @Volatile var boxEnabled      = false
+    @Volatile var fovEnabled      = false
+    @Volatile var lineEnabled     = false
     @Volatile var vpnConnected = false
         private set
     @Volatile var fovRadiusDp  = 60f
@@ -44,7 +45,7 @@ class EspHudView(context: Context) : View(context) {
     @Volatile private var lastKnownLocalPlayer: EspEntityStore.Entity? = null
 
     private val isRenderActive: Boolean
-        get() = espEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled
+        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
 
     // ─── Tốc độ render: target 60fps = 16ms, dùng Choreographer ──
     // postInvalidateOnAnimation() sync với vsync của màn hình thay vì invalidate() loop thô
@@ -69,16 +70,21 @@ class EspHudView(context: Context) : View(context) {
             null
         }
 
-        if (effectiveSnap != null) {
-            if (espEnabled || boxEnabled || radarEnabled || lineEnabled) drawEsp(canvas, effectiveSnap)
-        } else {
+        if (espEnabled) {
+            if (effectiveSnap != null) {
+                if (distanceEnabled || boxEnabled || radarEnabled || lineEnabled) drawEsp(canvas, effectiveSnap)
+            } else {
+                poseFrames.clear()
+                lastFrame = 0L
+            }
+
+            // Vòng tâm luôn căn giữa màn hình (hiển thị ngay cả khi chưa có snapshot để dễ căn chỉnh)
+            if (fovEnabled) {
+                drawFovCircle(canvas)
+            }
+        } else if (effectiveSnap == null) {
             poseFrames.clear()
             lastFrame = 0L
-        }
-
-        // Vòng tâm luôn căn giữa màn hình (hiển thị ngay cả khi chưa có snapshot để dễ căn chỉnh)
-        if (fovEnabled) {
-            drawFovCircle(canvas)
         }
 
         // Thông tin mặc định căn giữa trên cùng khi VPN đang kết nối
@@ -87,9 +93,15 @@ class EspHudView(context: Context) : View(context) {
         }
     }
 
-    /** Bật/tắt Mắt thần ([ID] Xm + HP + chấm rìa) độc lập */
+    /** Bật/tắt công tắc tổng Mắt thần */
     fun setEsp(on: Boolean) {
         espEnabled = on
+        syncRenderLoop()
+    }
+
+    /** Bật/tắt Khoảng cách ([ID] Xm + HP) độc lập */
+    fun setDistance(on: Boolean) {
+        distanceEnabled = on
         syncRenderLoop()
     }
 
@@ -265,8 +277,8 @@ class EspHudView(context: Context) : View(context) {
                 drawCornerBox(canvas, headScrX, headScrY, footScrY, skelColor, alpha)
             }
 
-            // ══ MẮT THẦN: [ID] Xm + HP bar (chỉ vẽ khi espEnabled = true) ═
-            if (espEnabled) {
+            // ══ KHOẢNG CÁCH: [ID] Xm + HP bar (chỉ vẽ khi distanceEnabled = true) ═
+            if (distanceEnabled) {
                 val footRef2 = sLFOOT ?: sRFOOT
                 drawNameplate(canvas, entity, headScrX, headScrY - dp(22f), dist, skelColor, isTeammate, footRef2)
             }

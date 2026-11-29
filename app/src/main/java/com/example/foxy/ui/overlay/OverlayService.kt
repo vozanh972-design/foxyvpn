@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,10 +43,16 @@ import com.example.foxy.engine.AimCombatEngine
 import com.example.foxy.engine.EspHudView
 import com.example.foxy.engine.FreezeController
 import com.example.foxy.engine.NetworkFeatures
+import com.example.foxy.shizuku.ShaderChamsManager
 import com.example.foxy.ui.theme.VeilTheme
 import com.example.foxy.vpn.FreefireVpnService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.hypot
 
@@ -60,6 +67,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private val lifecycleRegistry    = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
     private val store                = ViewModelStore()
+    private val serviceScope         = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     override val lifecycle:          Lifecycle          get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
     override val viewModelStore:     ViewModelStore     get() = store
@@ -158,8 +166,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private fun addEspHud() {
         val hud = EspHudView(this)
         // Lấy state hiện tại
-        hud.espEnabled    = stateFlow.value.eagleEyeEnabled
-        hud.boxEnabled    = stateFlow.value.boxEnabled
+        hud.espEnabled      = stateFlow.value.eagleEyeEnabled
+        hud.distanceEnabled = stateFlow.value.distanceEnabled
+        hud.boxEnabled      = stateFlow.value.boxEnabled
         hud.radarEnabled  = stateFlow.value.radarEnabled
         hud.fovEnabled    = stateFlow.value.fovEnabled
         hud.lineEnabled   = stateFlow.value.lineEnabled
@@ -254,9 +263,42 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                             NetworkFeatures.nextTeleport()
                         },
                         onEagleEyeChange= { checked ->
-                            // ═══ MẮT THẦN → bật/tắt [ID] Xm + HP độc lập ═══
+                            // ═══ MẮT THẦN → công tắc tổng mở/tắt các mục bên dưới ═══
                             stateFlow.update { it.copy(eagleEyeEnabled = checked) }
                             espHudView?.setEsp(checked)
+                        },
+                        onDistanceChange= { checked ->
+                            // ═══ KHOẢNG CÁCH → bật/tắt [ID] Xm + HP độc lập ═══
+                            stateFlow.update { it.copy(distanceEnabled = checked) }
+                            espHudView?.setDistance(checked)
+                        },
+                        onShaderChamsChange = { checked ->
+                            val pkg = stateFlow.value.selectedPackageName
+                            stateFlow.update {
+                                it.copy(shaderChamsStatus = if (checked) "Đang bật shader trắng đỏ..." else "Đang khôi phục file gốc...")
+                            }
+                            serviceScope.launch {
+                                val res = if (checked) {
+                                    ShaderChamsManager.enable(this@OverlayService, pkg)
+                                } else {
+                                    ShaderChamsManager.disable(this@OverlayService, pkg)
+                                }
+                                when (res) {
+                                    is ShaderChamsManager.ActionResult.Success -> {
+                                        val msg = if (checked) "Đã bật định vị trắng đỏ — hãy vào game!" else "Đã tắt định vị & trả lại file gốc"
+                                        stateFlow.update { it.copy(shaderChamsEnabled = checked, shaderChamsStatus = msg) }
+                                        Toast.makeText(this@OverlayService, msg, Toast.LENGTH_SHORT).show()
+                                    }
+                                    is ShaderChamsManager.ActionResult.NeedsPermission -> {
+                                        stateFlow.update { it.copy(shaderChamsEnabled = false, shaderChamsStatus = res.message) }
+                                        Toast.makeText(this@OverlayService, res.message, Toast.LENGTH_LONG).show()
+                                    }
+                                    is ShaderChamsManager.ActionResult.Error -> {
+                                        stateFlow.update { it.copy(shaderChamsEnabled = !checked, shaderChamsStatus = res.message) }
+                                        Toast.makeText(this@OverlayService, res.message, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
                         },
                         onBoxChange     = { checked ->
                             // ═══ KHUNG 4 CẠNH (BOX) → bật/tắt độc lập ═══
@@ -400,6 +442,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         }
         espHudView = null; overlayView = null
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
+        serviceScope.cancel()
         store.clear()
         super.onDestroy()
     }
