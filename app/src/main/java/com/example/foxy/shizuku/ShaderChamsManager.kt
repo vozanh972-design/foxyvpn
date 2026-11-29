@@ -14,6 +14,7 @@ import java.io.File
 
 /**
  * Quản lý bật/tắt Định vị Trắng Đỏ (Shader Chams) qua Shizuku.
+ * - Tự động lắng nghe kết quả cấp quyền Shizuku để kích hoạt ngay sau khi người dùng bấm "Cho phép mọi lúc".
  * - Bật: giải nén 2 file từ assets/shader_chams/ ra staging rồi nhờ Shizuku chép vào Android/data/<gamePkg>/...
  * - Tắt: nhờ Shizuku xóa shaders.Painxdev~3D và khôi phục fileinfo gốc.
  */
@@ -36,8 +37,29 @@ object ShaderChamsManager {
         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
-    fun requestPermission() {
-        runCatching { Shizuku.requestPermission(SHIZUKU_REQ_CODE) }
+    /**
+     * Xin quyền Shizuku và chờ người dùng bấm Cho phép / Từ chối (tối đa 30s).
+     */
+    suspend fun requestPermissionAndWait(): Boolean {
+        if (hasShizukuPermission()) return true
+        val deferred = CompletableDeferred<Boolean>()
+        val listener = object : Shizuku.OnRequestPermissionResultListener {
+            override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
+                if (requestCode == SHIZUKU_REQ_CODE) {
+                    Shizuku.removeRequestPermissionResultListener(this)
+                    deferred.complete(grantResult == PackageManager.PERMISSION_GRANTED)
+                }
+            }
+        }
+        return try {
+            Shizuku.addRequestPermissionResultListener(listener)
+            Shizuku.requestPermission(SHIZUKU_REQ_CODE)
+            withTimeoutOrNull(30_000L) { deferred.await() } ?: hasShizukuPermission()
+        } catch (_: Exception) {
+            false
+        } finally {
+            runCatching { Shizuku.removeRequestPermissionResultListener(listener) }
+        }
     }
 
     suspend fun enable(context: Context, gamePkg: String): ActionResult = withContext(Dispatchers.IO) {
@@ -45,20 +67,23 @@ object ShaderChamsManager {
             return@withContext ActionResult.Error("Chưa bật Shizuku trên máy (hãy mở và kích hoạt Shizuku trước)")
         }
         if (!hasShizukuPermission()) {
-            requestPermission()
-            return@withContext ActionResult.NeedsPermission("Hãy bấm Cho phép quyền Shizuku rồi bật lại")
+            val granted = requestPermissionAndWait()
+            if (!granted) {
+                return@withContext ActionResult.NeedsPermission("Chưa được cấp quyền Shizuku")
+            }
         }
 
         val stagingDir = prepareStaging(context)
             ?: return@withContext ActionResult.Error("Không đọc được file shader trong assets")
         val backupDir = File(context.getExternalFilesDir(null), "shader_backup/$gamePkg").apply { mkdirs() }
 
-        val res = withUserService(context) { svc ->
+        val (res, err) = withUserService(context) { svc ->
             svc.applyShaderChams(stagingDir.absolutePath, backupDir.absolutePath, gamePkg)
         }
 
         when {
-            res == null -> ActionResult.Error("Không kết nối được dịch vụ Shizuku")
+            err != null -> ActionResult.Error("Lỗi Shizuku: $err")
+            res == null -> ActionResult.Error("Không kết nối được dịch vụ Shizuku (timeout)")
             res == "OK" -> {
                 context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                     .edit().putString(KEY_ACTIVE_PKG, gamePkg).apply()
@@ -74,16 +99,23 @@ object ShaderChamsManager {
         val pkg = gamePkg ?: prefs.getString(KEY_ACTIVE_PKG, null) ?: "com.dts.freefireth"
         val backupDir = File(context.getExternalFilesDir(null), "shader_backup/$pkg")
 
-        if (!isShizukuReady() || !hasShizukuPermission()) {
-            return@withContext ActionResult.Error("Cần bật và cấp quyền Shizuku để khôi phục file gốc")
+        if (!isShizukuReady()) {
+            return@withContext ActionResult.Error("Cần bật Shizuku để khôi phục file gốc")
+        }
+        if (!hasShizukuPermission()) {
+            val granted = requestPermissionAndWait()
+            if (!granted) {
+                return@withContext ActionResult.Error("Chưa được cấp quyền Shizuku")
+            }
         }
 
-        val res = withUserService(context) { svc ->
+        val (res, err) = withUserService(context) { svc ->
             svc.restoreShaderChams(backupDir.absolutePath, pkg)
         }
 
         when {
-            res == null -> ActionResult.Error("Không kết nối được dịch vụ Shizuku")
+            err != null -> ActionResult.Error("Lỗi Shizuku: $err")
+            res == null -> ActionResult.Error("Không kết nối được dịch vụ Shizuku (timeout)")
             res == "OK" -> {
                 prefs.edit().remove(KEY_ACTIVE_PKG).apply()
                 ActionResult.Success
@@ -114,7 +146,7 @@ object ShaderChamsManager {
     private suspend fun <T> withUserService(
         context: Context,
         block: (IShizukuFileService) -> T,
-    ): T? {
+    ): Pair<T?, String?> {
         val deferred = CompletableDeferred<IShizukuFileService?>()
         val args = Shizuku.UserServiceArgs(
             ComponentName(context.packageName, ShizukuFileService::class.java.name)
@@ -137,14 +169,14 @@ object ShaderChamsManager {
 
         return try {
             Shizuku.bindUserService(args, conn)
-            val svc = withTimeoutOrNull(6000L) { deferred.await() } ?: return null
+            val svc = withTimeoutOrNull(12_000L) { deferred.await() } ?: return null to null
             try {
-                block(svc)
+                block(svc) to null
             } finally {
                 runCatching { Shizuku.unbindUserService(args, conn, true) }
             }
-        } catch (_: Exception) {
-            null
+        } catch (e: Exception) {
+            null to (e.message ?: e.javaClass.simpleName)
         }
     }
 }

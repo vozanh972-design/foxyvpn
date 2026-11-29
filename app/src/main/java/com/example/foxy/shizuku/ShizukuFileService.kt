@@ -15,10 +15,12 @@ class ShizukuFileService : IShizukuFileService.Stub() {
 
     override fun applyShaderChams(stagingDir: String, backupDir: String, gamePkg: String): String {
         return try {
-            val targetAndroidDir = File("/storage/emulated/0/Android/data/$gamePkg/files/contentcache/Optional/android")
-            if (!targetAndroidDir.exists()) {
-                return "ERR:Không thấy thư mục game $gamePkg (hãy mở game 1 lần trước)"
+            val pkgRoot = File("/storage/emulated/0/Android/data/$gamePkg")
+            if (!pkgRoot.exists()) {
+                return "ERR:Không thấy thư mục data của $gamePkg (hãy mở game 1 lần trước)"
             }
+            val targetAndroidDir = File(pkgRoot, "files/contentcache/Optional/android")
+            if (!targetAndroidDir.exists()) targetAndroidDir.mkdirs()
 
             val srcFileInfo = File(stagingDir, "fileinfo")
             val srcShader = File(stagingDir, "shaders.Painxdev~3D")
