@@ -272,9 +272,19 @@ class EspHudView(context: Context) : View(context) {
                 drawSnapLine(canvas, W, headScrX, headScrY, skelColor)
             }
 
-            // ══ KHUNG 4 CẠNH (chỉ vẽ khi boxEnabled = true) ══════════
+            // ══ KHUNG NỔI BẬT (chỉ vẽ khi boxEnabled = true) ══════════
             if (boxEnabled) {
-                drawCornerBox(canvas, headScrX, headScrY, footScrY, skelColor, alpha)
+                drawHighlightBox(
+                    canvas = canvas,
+                    hx = headScrX,
+                    hy = headScrY,
+                    fy = footScrY,
+                    dist = dist,
+                    isKnocked = isKnocked,
+                    isProne = entity.isProne,
+                    isTeammate = isTeammate,
+                    alpha = alpha,
+                )
             }
 
             // ══ KHOẢNG CÁCH: [ID] Xm + HP bar (chỉ vẽ khi distanceEnabled = true) ═
@@ -332,37 +342,54 @@ class EspHudView(context: Context) : View(context) {
         text.clearShadowLayer()
     }
 
-    // ─── drawCornerBox: chỉ vẽ khung 4 góc mượt ở 60fps ─────────────
+    // ─── drawHighlightBox: khung hộp 4 cạnh khép kín có nền phát sáng + viền đậm ──
 
-    private fun drawCornerBox(
+    private fun drawHighlightBox(
         canvas: Canvas,
-        hx: Float, hy: Float, fy: Float,
-        skelColor: Int, alpha: Int,
+        hx: Float,
+        hy: Float,
+        fy: Float,
+        dist: Float,
+        isKnocked: Boolean,
+        isProne: Boolean,
+        isTeammate: Boolean,
+        alpha: Int,
     ) {
-        val boxH   = kotlin.math.abs(fy - hy).coerceAtLeast(20f)
-        val boxW   = boxH * 0.42f
-        val left   = hx - boxW * 0.5f
-        val right  = hx + boxW * 0.5f
-        val top    = hy - dp(4f)
-        val bot    = fy + dp(2f)
-        val corner = (boxW * 0.22f).coerceIn(dp(4f), dp(12f))
+        val rawH = kotlin.math.abs(fy - hy).coerceAtLeast(dp(18f))
+        val isWide = isKnocked || isProne
+        val boxH = if (isWide) (rawH * 0.85f).coerceAtLeast(dp(22f)) else rawH
+        val boxW = if (isWide) (boxH * 1.18f).coerceAtLeast(dp(34f)) else (boxH * 0.50f).coerceAtLeast(dp(14f))
 
+        val left  = hx - boxW * 0.5f
+        val right = hx + boxW * 0.5f
+        val top   = hy - dp(4f)
+        val bot   = top + boxH + dp(6f)
+        val rect  = RectF(left, top, right, bot)
+        val r     = dp(2f)
+
+        // Màu nổi bật giống mẫu: gục/gần = đỏ rực, địch xa/trung bình = xanh lá neon, đồng đội = xanh dương
+        val (rCol, gCol, bCol) = when {
+            isTeammate -> Triple(60, 190, 255)
+            isKnocked || dist < 25f -> Triple(255, 42, 42)
+            else -> Triple(40, 245, 95)
+        }
+
+        // 1. Nền bán trong suốt nổi bật bên trong khung
+        val fillAlpha = ((alpha / 255f) * (if (isKnocked) 72f else 52f)).toInt().coerceIn(0, 255)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(fillAlpha, rCol, gCol, bCol)
+        canvas.drawRoundRect(rect, r, r, paint)
+
+        // 2. Viền tối mỏng phía ngoài để tách nền sáng
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = dp(1.4f)
-        paint.color = Color.argb((alpha * 0.85f).toInt(),
-            Color.red(skelColor), Color.green(skelColor), Color.blue(skelColor))
+        paint.strokeWidth = dp(2.8f)
+        paint.color = Color.argb(((alpha / 255f) * 110f).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(rect, r, r, paint)
 
-        // Vẽ 4 góc (corner bracket style)
-        canvas.drawLine(left,  top,  left + corner,  top,  paint)   // top-left H
-        canvas.drawLine(left,  top,  left,  top + corner,  paint)   // top-left V
-        canvas.drawLine(right, top,  right - corner, top,  paint)   // top-right H
-        canvas.drawLine(right, top,  right, top + corner,  paint)   // top-right V
-        canvas.drawLine(left,  bot,  left + corner,  bot,  paint)   // bot-left H
-        canvas.drawLine(left,  bot,  left,  bot - corner,  paint)   // bot-left V
-        canvas.drawLine(right, bot,  right - corner, bot,  paint)   // bot-right H
-        canvas.drawLine(right, bot,  right, bot - corner,  paint)   // bot-right V
-
-        paint.strokeCap = Paint.Cap.BUTT
+        // 3. Viền màu chính đậm, sắc nét 4 cạnh khép kín
+        paint.strokeWidth = dp(1.7f)
+        paint.color = Color.argb(((alpha / 255f) * 240f).toInt(), rCol, gCol, bCol)
+        canvas.drawRoundRect(rect, r, r, paint)
     }
 
     // ─── Nameplate gọn nhẹ: [ID] Xm + HP bar mảnh bên dưới ─────────────────

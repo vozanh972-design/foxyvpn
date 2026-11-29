@@ -278,7 +278,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 serverName = s.serverName,
                 serverCountryCode = s.serverCountryCode,
-                selectedPackageName = s.selectedGame.packageName,
                 pingMs = ping,
                 downloadMbps = s.downMbps.toFloat(),
                 uploadMbps = s.upMbps.toFloat(),

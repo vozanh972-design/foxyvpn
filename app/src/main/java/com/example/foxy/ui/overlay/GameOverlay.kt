@@ -97,9 +97,6 @@ data class GameOverlayState(
     val gamePriority: Boolean = true,
     val eagleEyeEnabled: Boolean = true,
     val distanceEnabled: Boolean = true,
-    val shaderChamsEnabled: Boolean = false,
-    val shaderChamsStatus: String = "",
-    val selectedPackageName: String = "com.dts.freefireth",
     val boxEnabled: Boolean = false,
     val radarEnabled: Boolean = false,
     val fovEnabled: Boolean = false,
@@ -138,7 +135,6 @@ fun GameOverlay(
     onTeleportTrigger: () -> Unit = {},
     onEagleEyeChange: (Boolean) -> Unit = {},
     onDistanceChange: (Boolean) -> Unit = {},
-    onShaderChamsChange: (Boolean) -> Unit = {},
     onBoxChange: (Boolean) -> Unit = {},
     onRadarChange: (Boolean) -> Unit = {},
     onFovChange: (Boolean) -> Unit = {},
@@ -182,8 +178,6 @@ fun GameOverlay(
                     OverlayTab.EagleEye -> EagleEyeContent(
                         enabled = state.eagleEyeEnabled,
                         distanceEnabled = state.distanceEnabled,
-                        shaderChamsEnabled = state.shaderChamsEnabled,
-                        shaderChamsStatus = state.shaderChamsStatus,
                         boxEnabled = state.boxEnabled,
                         radarEnabled = state.radarEnabled,
                         fovEnabled = state.fovEnabled,
@@ -191,7 +185,6 @@ fun GameOverlay(
                         lineEnabled = state.lineEnabled,
                         onToggle = onEagleEyeChange,
                         onDistanceToggle = onDistanceChange,
-                        onShaderChamsToggle = onShaderChamsChange,
                         onBoxToggle = onBoxChange,
                         onRadarToggle = onRadarChange,
                         onFovToggle = onFovChange,
@@ -418,8 +411,6 @@ private fun ServerCard(state: GameOverlayState, onClick: () -> Unit) {
 private fun EagleEyeContent(
     enabled: Boolean,
     distanceEnabled: Boolean,
-    shaderChamsEnabled: Boolean,
-    shaderChamsStatus: String,
     boxEnabled: Boolean,
     radarEnabled: Boolean,
     fovEnabled: Boolean,
@@ -427,7 +418,6 @@ private fun EagleEyeContent(
     lineEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onDistanceToggle: (Boolean) -> Unit,
-    onShaderChamsToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
     onRadarToggle: (Boolean) -> Unit,
     onFovToggle: (Boolean) -> Unit,
@@ -435,7 +425,7 @@ private fun EagleEyeContent(
     onLineToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val anyActive = enabled && (distanceEnabled || shaderChamsEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
+    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
     val view = LocalView.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -476,14 +466,8 @@ private fun EagleEyeContent(
                 onToggle = onDistanceToggle,
             )
             EagleEyeOptionRow(
-                title = "Định vị (Bật trước khi chơi)",
-                subtitle = shaderChamsStatus.ifBlank { "Shader trắng đỏ qua Shizuku (tắt sẽ trả file gốc)" },
-                checked = shaderChamsEnabled,
-                onToggle = onShaderChamsToggle,
-            )
-            EagleEyeOptionRow(
-                title = "Khung 4 cạnh (Box)",
-                subtitle = "Hiện 4 góc quanh mục tiêu",
+                title = "Khung nổi bật (Box)",
+                subtitle = "Hiện khung hộp phát sáng quanh mục tiêu",
                 checked = boxEnabled,
                 onToggle = onBoxToggle,
             )

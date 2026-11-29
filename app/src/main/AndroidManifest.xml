@@ -15,12 +15,6 @@
     <!-- Vibrate nhỏ khi kết nối thành công (optional) -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <queries>
-        <package android:name="moe.shizuku.privileged.api" />
-        <package android:name="com.dts.freefireth" />
-        <package android:name="com.dts.freefiremax" />
-    </queries>
-
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -64,14 +58,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Hiển thị bảng thông tin VPN trên game" />
         </service>
-
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:enabled="true"
-            android:exported="true"
-            android:multiprocess="false"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
     </application>
 
