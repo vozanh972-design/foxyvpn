@@ -266,10 +266,14 @@ class EspHudView(context: Context) : View(context) {
             seen += entity.id
 
             val footScrY = sLFOOT?.get(1) ?: (sRFOOT?.get(1) ?: headScrY + 80f)
+            val rawH = kotlin.math.abs(footScrY - headScrY).coerceAtLeast(dp(18f))
+            val isWide = isKnocked || entity.isProne
+            val boxH = if (isWide) (rawH * 0.85f).coerceAtLeast(dp(22f)) else rawH
+            val boxBottomY = (headScrY - dp(4f)) + boxH + dp(6f)
 
-            // ══ ĐƯỜNG CHỈ (chỉ vẽ khi lineEnabled = true) ════════════
+            // ══ ĐƯỜNG CHỈ (từ cạnh dưới lên, dừng đúng mép dưới chân/khung, không lố vào thân) ═
             if (lineEnabled) {
-                drawSnapLine(canvas, W, headScrX, headScrY, skelColor)
+                drawSnapLine(canvas, W, H, headScrX, boxBottomY, skelColor)
             }
 
             // ══ KHUNG NỔI BẬT (chỉ vẽ khi boxEnabled = true) ══════════
@@ -316,16 +320,16 @@ class EspHudView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, r, paint)
     }
 
-    // ─── drawSnapLine: đường chỉ từ đỉnh giữa màn hình tới đầu mục tiêu ──
+    // ─── drawSnapLine: đường chỉ từ cạnh dưới màn hình lên tới mép dưới mục tiêu ──
 
-    private fun drawSnapLine(canvas: Canvas, W: Float, hx: Float, hy: Float, skelColor: Int) {
+    private fun drawSnapLine(canvas: Canvas, W: Float, H: Float, targetX: Float, targetBottomY: Float, skelColor: Int) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = dp(1.2f)
         paint.color = Color.argb(
             (lineAlpha * 0.85f).toInt(),
             Color.red(skelColor), Color.green(skelColor), Color.blue(skelColor)
         )
-        canvas.drawLine(W * 0.5f, dp(44f), hx, hy, paint)
+        canvas.drawLine(W * 0.5f, H, targetX, targetBottomY, paint)
     }
 
     // ─── drawInfoBanner: dòng chữ trắng căn giữa trên cùng khi bật VPN ──
