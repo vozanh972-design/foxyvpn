@@ -451,12 +451,16 @@ internal fun SignalBars(level: Int) {
 /** Cờ vẽ bằng Canvas cho các nước và logo game. */
 @Composable
 fun CountryFlag(code: String, size: Dp) {
-    if (code == "FF" || code == "FFMAX") {
+    if (code == "FF" || code == "FFMAX" || code == "FFVN") {
         Image(
             painter = painterResource(
                 if (code == "FFMAX") R.drawable.logo_freefire_max else R.drawable.logo_freefire
             ),
-            contentDescription = if (code == "FFMAX") "Free Fire Max" else "Free Fire",
+            contentDescription = when (code) {
+                "FFMAX" -> "Free Fire Max"
+                "FFVN" -> "Free Fire VN"
+                else -> "Free Fire"
+            },
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(size)

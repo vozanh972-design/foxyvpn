@@ -33,6 +33,7 @@ enum class GameOption(
 ) {
     FreeFire("Free Fire", "com.dts.freefireth", "com.dts.freefireth.FFMainActivity", "FF"),
     FreeFireMax("Free Fire Max", "com.dts.freefiremax", "com.dts.freefiremax.FFMainActivity", "FFMAX"),
+    FreeFireVN("Free Fire VN", "com.garena.ffvn", "com.dts.freefireth.FFMainActivity", "FFVN"),
 }
 
 data class HomeUiState(

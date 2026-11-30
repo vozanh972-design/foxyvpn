@@ -183,6 +183,24 @@ fun SettingsScreen(
                     .background(lineSoft),
             )
 
+            // Option 3: Free Fire VN
+            GameOptionRow(
+                logoRes = R.drawable.logo_freefire,
+                title = "Free Fire VN",
+                description = "Tối ưu đường truyền và hỗ trợ kết nối riêng cho Garena Free Fire VN.",
+                isSelected = selectedGame == GameOption.FreeFireVN,
+                onClick = { onSelectGame(GameOption.FreeFireVN) },
+                inkColor = inkColor,
+                ink2Color = ink2Color,
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(lineSoft),
+            )
+
             // Promo Banner (phong cách WARP+ phẳng không bo góc chuẩn XML gốc 1.1.1.1)
             Box(
                 modifier = Modifier

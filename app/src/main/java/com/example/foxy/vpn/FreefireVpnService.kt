@@ -108,6 +108,7 @@ class FreefireVpnService : VpnService() {
         // ════════════════════════════════════════════════════════
         try { builder.addAllowedApplication("com.dts.freefireth") }  catch (_: Exception) {}
         try { builder.addAllowedApplication("com.dts.freefiremax") } catch (_: Exception) {}
+        try { builder.addAllowedApplication("com.garena.ffvn") }     catch (_: Exception) {}
 
         val tun = builder.establish() ?: run {
             Log.e(TAG, "establish() returned null")
