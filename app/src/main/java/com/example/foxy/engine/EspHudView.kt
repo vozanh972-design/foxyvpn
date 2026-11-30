@@ -34,7 +34,8 @@ class EspHudView(context: Context) : View(context) {
     // Alpha = 255 (fully opaque) — gốc dùng opacity(100) = min(255, round(100*2.55)) = 255
     @Volatile var boxAlpha   = 255
     @Volatile var lineAlpha  = 255
-    @Volatile var radarEnabled = false
+    @Volatile var radarEnabled  = false
+    @Volatile var hideTeammates = true
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text  = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -137,6 +138,12 @@ class EspHudView(context: Context) : View(context) {
         syncRenderLoop()
     }
 
+    /** Bật/tắt Ẩn đồng đội */
+    fun setHideTeammates(on: Boolean) {
+        hideTeammates = on
+        postInvalidate()
+    }
+
     /** Cập nhật trạng thái VPN để hiện/ẩn dòng thông tin trên cùng */
     fun setVpnConnected(connected: Boolean) {
         vpnConnected = connected
@@ -189,6 +196,7 @@ class EspHudView(context: Context) : View(context) {
 
             // ── Màu theo team + khoảng cách ───────────────────────
             val isTeammate = localTeam >= 0 && entity.team == localTeam && entity.team != 0
+            if (hideTeammates && isTeammate) continue
             val isKnocked  = entity.knocked
             val alpha = boxAlpha
 
@@ -529,6 +537,7 @@ class EspHudView(context: Context) : View(context) {
             }
 
             val isTeammate = localTeam >= 0 && entity.team == localTeam && entity.team != 0
+            if (hideTeammates && isTeammate) continue
             paint.style = Paint.Style.FILL
             paint.color = when {
                 entity.knocked -> Color.rgb(255, 165, 0)

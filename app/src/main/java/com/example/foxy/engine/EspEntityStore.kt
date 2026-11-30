@@ -204,7 +204,14 @@ object EspEntityStore {
         direction = Direction(sin(yaw).toFloat(), 0f, cos(yaw).toFloat(), yaw)
     }
 
-    fun updateTeam      (id: Int, team: Int)    { entities.computeIfPresent(id) { _, e -> e.withTeam(team) } }
+    fun updateTeam      (id: Int, team: Int)    {
+        val lp = localPlayer
+        if (lp != null && lp.id == id) {
+            localPlayer = lp.withTeam(team)
+        } else {
+            entities.computeIfPresent(id) { _, e -> e.withTeam(team) }
+        }
+    }
     fun updateName      (id: Int, name: String) { entities.computeIfPresent(id) { _, e -> e.withName(name) } }
     fun updateFaction   (id: Int, fac: Int)     { entities.computeIfPresent(id) { _, e -> e.withFaction(fac) } }
     fun updateWeapon    (id: Int, wt: Int)      { entities.computeIfPresent(id) { _, e -> e.withWeapon(wt) } }
@@ -223,7 +230,10 @@ object EspEntityStore {
     fun upsertName(id: Int, name: String, team: Int = 0, weaponType: Int = 0) {
         if (id <= 0 || name.isBlank()) return
         val lp = localPlayer
-        if (lp != null && lp.id == id) return  // Không update local player qua đây
+        if (lp != null && lp.id == id) {
+            if (team > 0) localPlayer = lp.withTeam(team)
+            return
+        }
         val ts = System.currentTimeMillis()
         entities.compute(id) { _, existing ->
             existing?.copy(

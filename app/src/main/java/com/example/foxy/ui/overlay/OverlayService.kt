@@ -162,8 +162,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.distanceEnabled = stateFlow.value.distanceEnabled
         hud.boxEnabled      = stateFlow.value.boxEnabled
         hud.radarEnabled  = stateFlow.value.radarEnabled
-        hud.fovEnabled    = stateFlow.value.fovEnabled
-        hud.lineEnabled   = stateFlow.value.lineEnabled
+        hud.fovEnabled      = stateFlow.value.fovEnabled
+        hud.lineEnabled     = stateFlow.value.lineEnabled
+        hud.hideTeammates   = stateFlow.value.hideTeammates
         hud.setVpnConnected(stateFlow.value.isConnected)
         hud.fovRadiusDp   = stateFlow.value.fovRadiusDp
         hud.smoothEnabled = true
@@ -287,6 +288,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                             // ═══ ĐƯỜNG CHỈ (LINE) → bật/tắt độc lập ═══
                             stateFlow.update { it.copy(lineEnabled = checked) }
                             espHudView?.setLine(checked)
+                        },
+                        onHideTeammatesChange = { checked ->
+                            stateFlow.update { it.copy(hideTeammates = checked) }
+                            espHudView?.setHideTeammates(checked)
                         },
                         widthScale      = widthScale,
                         heightScale     = heightScale,

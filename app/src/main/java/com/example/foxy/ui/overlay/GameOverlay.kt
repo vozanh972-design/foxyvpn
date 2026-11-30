@@ -102,6 +102,7 @@ data class GameOverlayState(
     val fovEnabled: Boolean = false,
     val fovRadiusDp: Float = 60f,
     val lineEnabled: Boolean = false,
+    val hideTeammates: Boolean = true,
     val languageLabel: String = "Tiếng Việt",
     val isConnected: Boolean = true,
 )
@@ -140,6 +141,7 @@ fun GameOverlay(
     onFovChange: (Boolean) -> Unit = {},
     onFovRadiusChange: (Float) -> Unit = {},
     onLineChange: (Boolean) -> Unit = {},
+    onHideTeammatesChange: (Boolean) -> Unit = {},
     widthScale: Float = 0.75f,
     heightScale: Float = 1.18f,
     onSizeChange: (Float, Float) -> Unit = { _, _ -> },
@@ -183,6 +185,7 @@ fun GameOverlay(
                         fovEnabled = state.fovEnabled,
                         fovRadiusDp = state.fovRadiusDp,
                         lineEnabled = state.lineEnabled,
+                        hideTeammates = state.hideTeammates,
                         onToggle = onEagleEyeChange,
                         onDistanceToggle = onDistanceChange,
                         onBoxToggle = onBoxChange,
@@ -190,6 +193,7 @@ fun GameOverlay(
                         onFovToggle = onFovChange,
                         onFovRadiusChange = onFovRadiusChange,
                         onLineToggle = onLineChange,
+                        onHideTeammatesToggle = onHideTeammatesChange,
                         modifier = content,
                     )
                     OverlayTab.Settings -> SettingsContent(widthScale, heightScale, onSizeChange, content)
@@ -416,6 +420,7 @@ private fun EagleEyeContent(
     fovEnabled: Boolean,
     fovRadiusDp: Float,
     lineEnabled: Boolean,
+    hideTeammates: Boolean,
     onToggle: (Boolean) -> Unit,
     onDistanceToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
@@ -423,6 +428,7 @@ private fun EagleEyeContent(
     onFovToggle: (Boolean) -> Unit,
     onFovRadiusChange: (Float) -> Unit,
     onLineToggle: (Boolean) -> Unit,
+    onHideTeammatesToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
@@ -522,6 +528,12 @@ private fun EagleEyeContent(
                 subtitle = "Kẻ đường nối tới mục tiêu",
                 checked = lineEnabled,
                 onToggle = onLineToggle,
+            )
+            EagleEyeOptionRow(
+                title = "Ẩn đồng đội",
+                subtitle = "Không vẽ ESP lên đồng đội cùng team",
+                checked = hideTeammates,
+                onToggle = onHideTeammatesToggle,
             )
         }
     }
