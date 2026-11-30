@@ -38,7 +38,9 @@ class EspHudView(context: Context) : View(context) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text  = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tmpRect = RectF()
     private val poseFrames:   HashMap<Int, EspPoseInterpolator> = HashMap()
+    private val localSmoother = LocalCameraSmoother()
     private var lastFrame = 0L
 
     // Cache localPlayer cuối cùng biết — giúp ESP không tắt lúc chết/hồi sinh
@@ -167,13 +169,16 @@ class EspHudView(context: Context) : View(context) {
         val now = System.currentTimeMillis()
         lastFrame = now
 
-        val seen = HashSet<Int>()
-        val localTeam = snapshot.localPlayer?.team ?: -1
+        // Làm mượt vị trí & hướng camera của localPlayer theo đúng nhịp 60-120Hz của màn hình
+        val smoothSnap = localSmoother.smooth(snapshot)
 
-        for (entity in snapshot.entities) {
-            val dx   = entity.x - (snapshot.localPlayer?.x ?: 0f)
-            val dy   = entity.y - (snapshot.localPlayer?.y ?: 0f)
-            val dz   = entity.z - (snapshot.localPlayer?.z ?: 0f)
+        val seen = HashSet<Int>()
+        val localTeam = smoothSnap.localPlayer?.team ?: -1
+
+        for (entity in smoothSnap.entities) {
+            val dx   = entity.x - (smoothSnap.localPlayer?.x ?: 0f)
+            val dy   = entity.y - (smoothSnap.localPlayer?.y ?: 0f)
+            val dz   = entity.z - (smoothSnap.localPlayer?.z ?: 0f)
             val dist = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
             if (dist < 0.15f) continue
 
@@ -205,9 +210,9 @@ class EspHudView(context: Context) : View(context) {
             val shW = if (entity.isProne) 0.15f else 0.3f
             val hdW = if (entity.isProne) 0.3f  else 0.5f
 
-            // Helper project (chiếu thẳng 3D -> 2D tức thì theo góc camera mới nhất)
+            // Helper project (chiếu thẳng 3D -> 2D tức thì theo camera đã làm mượt)
             fun proj(wx: Float, wy: Float, wz: Float): FloatArray? =
-                PacketProjection.project(W, H, snapshot, wx, wy, wz)?.let {
+                PacketProjection.project(W, H, smoothSnap, wx, wy, wz)?.let {
                     floatArrayOf(it[0], it[1])
                 }
 
@@ -302,7 +307,7 @@ class EspHudView(context: Context) : View(context) {
 
         // ══ RADAR: chỉ hiện chấm tròn khi radarEnabled = true ════════
         if (radarEnabled) {
-            drawRadar(canvas, snapshot, W, H)
+            drawRadar(canvas, smoothSnap, W, H)
         }
     }
 
@@ -340,10 +345,10 @@ class EspHudView(context: Context) : View(context) {
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = dp(10f)
         text.textAlign = Paint.Align.CENTER
+        text.color = Color.argb(190, 0, 0, 0)
+        canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx + dp(0.8f), dp(18.8f), text)
         text.color = Color.WHITE
-        text.setShadowLayer(dp(2f), 0f, dp(1f), Color.BLACK)
         canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx, dp(18f), text)
-        text.clearShadowLayer()
     }
 
     // ─── drawHighlightBox: khung hộp 4 cạnh khép kín có nền phát sáng + viền đậm ──
@@ -368,7 +373,7 @@ class EspHudView(context: Context) : View(context) {
         val right = hx + boxW * 0.5f
         val top   = hy - dp(4f)
         val bot   = top + boxH + dp(6f)
-        val rect  = RectF(left, top, right, bot)
+        tmpRect.set(left, top, right, bot)
         val r     = dp(2f)
 
         // Màu nổi bật giống mẫu: gục/gần = đỏ rực, địch xa/trung bình = xanh lá neon, đồng đội = xanh dương
@@ -382,18 +387,18 @@ class EspHudView(context: Context) : View(context) {
         val fillAlpha = ((alpha / 255f) * (if (isKnocked) 72f else 52f)).toInt().coerceIn(0, 255)
         paint.style = Paint.Style.FILL
         paint.color = Color.argb(fillAlpha, rCol, gCol, bCol)
-        canvas.drawRoundRect(rect, r, r, paint)
+        canvas.drawRoundRect(tmpRect, r, r, paint)
 
         // 2. Viền tối mỏng phía ngoài để tách nền sáng
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = dp(2.8f)
         paint.color = Color.argb(((alpha / 255f) * 110f).toInt(), 0, 0, 0)
-        canvas.drawRoundRect(rect, r, r, paint)
+        canvas.drawRoundRect(tmpRect, r, r, paint)
 
         // 3. Viền màu chính đậm, sắc nét 4 cạnh khép kín
         paint.strokeWidth = dp(1.7f)
         paint.color = Color.argb(((alpha / 255f) * 240f).toInt(), rCol, gCol, bCol)
-        canvas.drawRoundRect(rect, r, r, paint)
+        canvas.drawRoundRect(tmpRect, r, r, paint)
     }
 
     // ─── Nameplate gọn nhẹ: [ID] Xm + HP bar mảnh bên dưới ─────────────────
@@ -432,28 +437,25 @@ class EspHudView(context: Context) : View(context) {
         // Badge vuông nhỏ chứa số ID
         paint.style = Paint.Style.FILL
         paint.color = badgeColor
-        canvas.drawRoundRect(
-            RectF(startX, tagTop, startX + badgeSize, tagBottom),
-            dp(2.5f), dp(2.5f), paint
-        )
+        tmpRect.set(startX, tagTop, startX + badgeSize, tagBottom)
+        canvas.drawRoundRect(tmpRect, dp(2.5f), dp(2.5f), paint)
 
         text.textSize = dp(8f)
         text.color = Color.WHITE
         text.textAlign = Paint.Align.CENTER
-        text.clearShadowLayer()
         val fmBadge = text.fontMetrics
         val badgeTextY = tagTop + badgeSize * 0.5f - (fmBadge.ascent + fmBadge.descent) * 0.5f
         canvas.drawText(badgeText, startX + badgeSize * 0.5f, badgeTextY, text)
 
-        // Khoảng cách Xm kế bên badge (có bóng đen nhẹ cho dễ đọc)
+        // Khoảng cách Xm kế bên badge (vẽ bóng 1px nhanh thay vì Blur shadowLayer)
         text.textSize = dp(10f)
-        text.color = Color.WHITE
         text.textAlign = Paint.Align.LEFT
-        text.setShadowLayer(dp(1.5f), 0f, dp(1f), Color.BLACK)
         val fmDist = text.fontMetrics
         val distTextY = tagTop + badgeSize * 0.5f - (fmDist.ascent + fmDist.descent) * 0.5f
+        text.color = Color.argb(190, 0, 0, 0)
+        canvas.drawText(distTxt, startX + badgeSize + gap + dp(0.8f), distTextY + dp(0.8f), text)
+        text.color = Color.WHITE
         canvas.drawText(distTxt, startX + badgeSize + gap, distTextY, text)
-        text.clearShadowLayer()
 
         // Thanh HP mảnh gọn đúng bằng bề rộng tag (tối thiểu 26dp)
         val hpW = totalW.coerceAtLeast(dp(26f))
@@ -465,14 +467,16 @@ class EspHudView(context: Context) : View(context) {
 
         paint.style = Paint.Style.FILL
         paint.color = Color.argb(150, 15, 15, 15)
-        canvas.drawRoundRect(RectF(hpL, hpT, hpR, hpB), dp(1f), dp(1f), paint)
+        tmpRect.set(hpL, hpT, hpR, hpB)
+        canvas.drawRoundRect(tmpRect, dp(1f), dp(1f), paint)
 
         paint.color = when {
             hpRatio > 0.6f -> Color.rgb(60, 220, 100)
             hpRatio > 0.3f -> Color.rgb(255, 190, 40)
             else           -> Color.rgb(255, 60, 60)
         }
-        canvas.drawRoundRect(RectF(hpL, hpT, hpL + hpW * hpRatio, hpB), dp(1f), dp(1f), paint)
+        tmpRect.set(hpL, hpT, hpL + hpW * hpRatio, hpB)
+        canvas.drawRoundRect(tmpRect, dp(1f), dp(1f), paint)
     }
 
     // ─── drawRadar: gom các chấm tròn vào Radar (chỉ hiện khi radarEnabled) ───
@@ -576,12 +580,12 @@ class EspPoseInterpolator {
 
         // === INTERPOLATE ===
         val dt = this.time - this.previousTime
-        if (dt <= 0 || dt > 250L) {
+        if (dt <= 0 || dt > 600L) {
             return floatArrayOf(this.x, this.y, this.z)
         }
 
-        // Giảm độ trễ nội suy xuống 25ms/20ms + ngoại suy nhẹ <= 65ms theo vận tốc
-        val offset = if (smooth) 25L else 20L
+        // Giảm độ trễ nội suy xuống 12ms/10ms + ngoại suy mượt tối đa 95ms để không bị khựng giữa 2 gói
+        val offset = if (smooth) 12L else 10L
         val elapsed = now - offset - this.previousTime
         if (elapsed <= dt) {
             val t = (elapsed.toFloat() / dt.toFloat()).coerceIn(0f, 1f)
@@ -593,8 +597,7 @@ class EspPoseInterpolator {
             )
         }
 
-        // Ngoại suy có giới hạn tối đa 65ms để bám sát người chạy ngang mà không văng xa
-        val leadFrac = ((elapsed - dt).coerceIn(0L, 65L).toFloat() / dt.toFloat()).coerceAtMost(0.55f)
+        val leadFrac = ((elapsed - dt).coerceIn(0L, 95L).toFloat() / dt.toFloat()).coerceAtMost(0.65f)
         return floatArrayOf(
             x + (x - px) * leadFrac,
             y + (y - py) * leadFrac,
@@ -603,6 +606,65 @@ class EspPoseInterpolator {
     }
 
     private fun dist2(dx: Float, dy: Float, dz: Float) = dx*dx + dy*dy + dz*dz
+}
+
+// ─────────────────────────────────────────────────────────────────
+// LocalCameraSmoother — Làm mượt vị trí & hướng camera localPlayer ở 60-120Hz
+// Loại bỏ hiện tượng giật cục theo nhịp ~15-20Hz của packet outbound
+// ─────────────────────────────────────────────────────────────────
+private class LocalCameraSmoother {
+    private var ready = false
+    private var lx = 0f; private var ly = 0f; private var lz = 0f
+    private var dx = 0f; private var dy = 0f; private var dz = 1f
+    private var lastNs = 0L
+
+    fun smooth(snap: EspEntityStore.Snapshot): EspEntityStore.Snapshot {
+        val lp = snap.localPlayer ?: run {
+            ready = false
+            return snap
+        }
+        val nowNs = android.os.SystemClock.elapsedRealtimeNanos()
+        if (!ready || lastNs == 0L) {
+            lx = lp.x; ly = lp.y; lz = lp.z
+            dx = snap.dirX; dy = snap.dirY; dz = snap.dirZ
+            lastNs = nowNs
+            ready = true
+            return snap
+        }
+
+        val dtSec = ((nowNs - lastNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
+        lastNs = nowNs
+
+        // Nếu dịch chuyển quá xa (>15m, hồi sinh/nhảy dù) thì snap thẳng
+        val distSq = (lp.x - lx) * (lp.x - lx) + (lp.y - ly) * (lp.y - ly) + (lp.z - lz) * (lp.z - lz)
+        if (distSq > 225f) {
+            lx = lp.x; ly = lp.y; lz = lp.z
+        } else {
+            val posAlpha = 1f - kotlin.math.exp(-26f * dtSec)
+            lx += (lp.x - lx) * posAlpha
+            ly += (lp.y - ly) * posAlpha
+            lz += (lp.z - lz) * posAlpha
+        }
+
+        // Làm mượt hướng nhìn camera (đủ nhanh để bám tay, đủ mượt để không nhảy nấc)
+        val dirAlpha = 1f - kotlin.math.exp(-32f * dtSec)
+        val ndx = dx + (snap.dirX - dx) * dirAlpha
+        val ndy = dy + (snap.dirY - dy) * dirAlpha
+        val ndz = dz + (snap.dirZ - dz) * dirAlpha
+        val mag = sqrt(ndx * ndx + ndy * ndy + ndz * ndz)
+        if (mag > 1e-4f) {
+            dx = ndx / mag; dy = ndy / mag; dz = ndz / mag
+        }
+
+        val yaw = atan2(dx.toDouble(), dz.toDouble()).toFloat()
+        return snap.copy(
+            localPlayer = lp.copy(x = lx, y = ly, z = lz),
+            yawRadians = yaw,
+            dirX = dx,
+            dirY = dy,
+            dirZ = dz,
+        )
+    }
 }
 
 
