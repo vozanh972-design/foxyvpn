@@ -35,7 +35,7 @@ class EspHudView(context: Context) : View(context) {
     @Volatile var boxAlpha   = 255
     @Volatile var lineAlpha  = 255
     @Volatile var radarEnabled  = false
-    @Volatile var hideTeammates = true
+    @Volatile var hideTeammates = false
         private set
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)

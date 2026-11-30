@@ -332,15 +332,17 @@ object VerifiedEspParser {
         if (entityIdV < 1L || entityIdV > 127L) return false
         val entityId = entityIdV.toInt()
 
-        // Đọc thêm varint thứ 2 = team_id (0-30)
+        // Đọc thêm varint thứ 2 = team_id (chỉ hợp lệ nếu nằm trong 1..25, tránh ép số lớn thành 30)
         val savedAfterEntity = cur[0]
-        val teamId = readVarint(data, cur, end).toInt().coerceIn(0, 30)
+        val rawTeam = readVarint(data, cur, end)
+        val teamId = if (rawTeam in 1L..25L) rawTeam.toInt() else 0
 
         // Đọc thêm varint thứ 3 = weapon_type (0-8)
-        val weaponType = readVarint(data, cur, end).toInt().coerceIn(0, 8)
+        val rawWeapon = readVarint(data, cur, end)
+        val weaponType = if (rawWeapon in 1L..8L) rawWeapon.toInt() else 0
 
-        // Reset về sau entityId nếu team/weapon không hợp lệ
-        if (teamId > 30) cur[0] = savedAfterEntity
+        // Reset về sau entityId nếu team không hợp lệ
+        if (rawTeam < 0 || rawTeam > 25L) cur[0] = savedAfterEntity
 
         // Skip các varint tiếp (player_id, team_id, weapon_type, pos_x, pos_y, pos_z, pitch, flags)
         // Tối đa skip 12 varint, tìm đến khi gặp length-delimited string

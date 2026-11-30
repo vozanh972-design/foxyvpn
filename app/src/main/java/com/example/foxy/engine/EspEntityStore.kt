@@ -205,6 +205,7 @@ object EspEntityStore {
     }
 
     fun updateTeam      (id: Int, team: Int)    {
+        if (team !in 1..25) return
         val lp = localPlayer
         if (lp != null && lp.id == id) {
             localPlayer = lp.withTeam(team)
@@ -230,10 +231,7 @@ object EspEntityStore {
     fun upsertName(id: Int, name: String, team: Int = 0, weaponType: Int = 0) {
         if (id <= 0 || name.isBlank()) return
         val lp = localPlayer
-        if (lp != null && lp.id == id) {
-            if (team > 0) localPlayer = lp.withTeam(team)
-            return
-        }
+        if (lp != null && lp.id == id) return  // Không cập nhật localPlayer từ gói heuristic tên
         val ts = System.currentTimeMillis()
         entities.compute(id) { _, existing ->
             existing?.copy(

@@ -102,7 +102,7 @@ data class GameOverlayState(
     val fovEnabled: Boolean = false,
     val fovRadiusDp: Float = 60f,
     val lineEnabled: Boolean = false,
-    val hideTeammates: Boolean = true,
+    val hideTeammates: Boolean = false,
     val languageLabel: String = "Tiếng Việt",
     val isConnected: Boolean = true,
 )
