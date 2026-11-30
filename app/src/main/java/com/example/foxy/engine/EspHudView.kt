@@ -27,6 +27,8 @@ class EspHudView(context: Context) : View(context) {
     @Volatile var boxEnabled      = false
     @Volatile var fovEnabled      = false
     @Volatile var lineEnabled     = false
+    @Volatile var playerCountEnabled = false
+        private set
     @Volatile var vpnConnected = false
         private set
     @Volatile var fovRadiusDp  = 60f
@@ -35,8 +37,6 @@ class EspHudView(context: Context) : View(context) {
     @Volatile var boxAlpha   = 255
     @Volatile var lineAlpha  = 255
     @Volatile var radarEnabled  = false
-    @Volatile var hideTeammates = false
-        private set
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text  = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -49,7 +49,7 @@ class EspHudView(context: Context) : View(context) {
     @Volatile private var lastKnownLocalPlayer: EspEntityStore.Entity? = null
 
     private val isRenderActive: Boolean
-        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
+        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled || playerCountEnabled)
 
     // ─── Tốc độ render: target 60fps = 16ms, dùng Choreographer ──
     // postInvalidateOnAnimation() sync với vsync của màn hình thay vì invalidate() loop thô
@@ -86,12 +86,18 @@ class EspHudView(context: Context) : View(context) {
             if (fovEnabled) {
                 drawFovCircle(canvas)
             }
+
+            // Báo số lượng Player căn giữa trên cùng
+            if (playerCountEnabled) {
+                val playerCount = effectiveSnap?.entities?.size ?: snap.entities.size
+                drawPlayerCountBanner(canvas, playerCount)
+            }
         } else if (effectiveSnap == null) {
             poseFrames.clear()
             lastFrame = 0L
         }
 
-        // Thông tin mặc định căn giữa trên cùng khi VPN đang kết nối
+        // Dòng Telegram dời xuống căn giữa phía dưới màn hình
         if (vpnConnected) {
             drawInfoBanner(canvas)
         }
@@ -139,10 +145,10 @@ class EspHudView(context: Context) : View(context) {
         syncRenderLoop()
     }
 
-    /** Bật/tắt Ẩn đồng đội */
-    fun setHideTeammates(on: Boolean) {
-        hideTeammates = on
-        postInvalidate()
+    /** Bật/tắt Báo Player căn giữa phía trên */
+    fun setPlayerCount(on: Boolean) {
+        playerCountEnabled = on
+        syncRenderLoop()
     }
 
     /** Cập nhật trạng thái VPN để hiện/ẩn dòng thông tin trên cùng */
@@ -197,7 +203,6 @@ class EspHudView(context: Context) : View(context) {
 
             // ── Màu theo team + khoảng cách ───────────────────────
             val isTeammate = localTeam >= 0 && entity.team == localTeam && entity.team != 0
-            if (hideTeammates && isTeammate) continue
             val isKnocked  = entity.knocked
             val alpha = boxAlpha
 
@@ -346,18 +351,54 @@ class EspHudView(context: Context) : View(context) {
         canvas.drawLine(W * 0.5f, H, targetX, targetBottomY, paint)
     }
 
-    // ─── drawInfoBanner: dòng chữ trắng căn giữa trên cùng khi bật VPN ──
+    // ─── drawPlayerCountBanner: báo số lượng địch căn giữa trên cùng ──
+
+    private fun drawPlayerCountBanner(canvas: Canvas, count: Int) {
+        val cx = width * 0.5f
+        if (cx <= 0f) return
+
+        val label = "PLAYER : $count"
+        text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        text.textSize = dp(11.5f)
+        text.textAlign = Paint.Align.CENTER
+
+        val textW = text.measureText(label)
+        val pillW = (textW + dp(20f)).coerceAtLeast(dp(86f))
+        val pillH = dp(22f)
+        val top = dp(10f)
+        tmpRect.set(cx - pillW * 0.5f, top, cx + pillW * 0.5f, top + pillH)
+
+        // Nền tối nổi bật + viền đỏ khi có địch, xanh lá khi 0 địch
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(175, 16, 20, 24)
+        canvas.drawRoundRect(tmpRect, dp(11f), dp(11f), paint)
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dp(1.4f)
+        paint.color = if (count > 0) Color.rgb(255, 65, 65) else Color.rgb(70, 220, 130)
+        canvas.drawRoundRect(tmpRect, dp(11f), dp(11f), paint)
+
+        val fm = text.fontMetrics
+        val textY = top + pillH * 0.5f - (fm.ascent + fm.descent) * 0.5f
+        text.color = Color.argb(190, 0, 0, 0)
+        canvas.drawText(label, cx + dp(0.7f), textY + dp(0.7f), text)
+        text.color = if (count > 0) Color.rgb(255, 95, 95) else Color.WHITE
+        canvas.drawText(label, cx, textY, text)
+    }
+
+    // ─── drawInfoBanner: dòng chữ Telegram nằm ngay dưới Báo Player (hoặc trên cùng nếu tắt Báo Player) ──
 
     private fun drawInfoBanner(canvas: Canvas) {
         val cx = width * 0.5f
         if (cx <= 0f) return
+        val y = if (espEnabled && playerCountEnabled) dp(44f) else dp(18f)
         text.typeface = android.graphics.Typeface.DEFAULT_BOLD
         text.textSize = dp(10f)
         text.textAlign = Paint.Align.CENTER
         text.color = Color.argb(190, 0, 0, 0)
-        canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx + dp(0.8f), dp(18.8f), text)
+        canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx + dp(0.8f), y + dp(0.8f), text)
         text.color = Color.WHITE
-        canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx, dp(18f), text)
+        canvas.drawText("[ TELEGRAM : t.me/lunexchitgamee ]", cx, y, text)
     }
 
     // ─── drawHighlightBox: khung hộp 4 cạnh khép kín có nền phát sáng + viền đậm ──
@@ -538,7 +579,6 @@ class EspHudView(context: Context) : View(context) {
             }
 
             val isTeammate = localTeam >= 0 && entity.team == localTeam && entity.team != 0
-            if (hideTeammates && isTeammate) continue
             paint.style = Paint.Style.FILL
             paint.color = when {
                 entity.knocked -> Color.rgb(255, 165, 0)
@@ -594,8 +634,8 @@ class EspPoseInterpolator {
             return floatArrayOf(this.x, this.y, this.z)
         }
 
-        // Giảm độ trễ nội suy xuống 12ms/10ms + ngoại suy mượt tối đa 95ms để không bị khựng giữa 2 gói
-        val offset = if (smooth) 12L else 10L
+        // Giảm độ trễ nội suy xuống 5ms/4ms + ngoại suy mượt tối đa 85ms để bám sát mục tiêu hơn
+        val offset = if (smooth) 5L else 4L
         val elapsed = now - offset - this.previousTime
         if (elapsed <= dt) {
             val t = (elapsed.toFloat() / dt.toFloat()).coerceIn(0f, 1f)
@@ -607,7 +647,7 @@ class EspPoseInterpolator {
             )
         }
 
-        val leadFrac = ((elapsed - dt).coerceIn(0L, 95L).toFloat() / dt.toFloat()).coerceAtMost(0.65f)
+        val leadFrac = ((elapsed - dt).coerceIn(0L, 85L).toFloat() / dt.toFloat()).coerceAtMost(0.65f)
         return floatArrayOf(
             x + (x - px) * leadFrac,
             y + (y - py) * leadFrac,
@@ -650,14 +690,14 @@ private class LocalCameraSmoother {
         if (distSq > 225f) {
             lx = lp.x; ly = lp.y; lz = lp.z
         } else {
-            val posAlpha = 1f - kotlin.math.exp(-26f * dtSec)
+            val posAlpha = 1f - kotlin.math.exp(-38f * dtSec)
             lx += (lp.x - lx) * posAlpha
             ly += (lp.y - ly) * posAlpha
             lz += (lp.z - lz) * posAlpha
         }
 
-        // Làm mượt hướng nhìn camera (đủ nhanh để bám tay, đủ mượt để không nhảy nấc)
-        val dirAlpha = 1f - kotlin.math.exp(-32f * dtSec)
+        // Làm mượt hướng nhìn camera (phản hồi nhanh 48f để bám sát lúc lia tâm)
+        val dirAlpha = 1f - kotlin.math.exp(-48f * dtSec)
         val ndx = dx + (snap.dirX - dx) * dirAlpha
         val ndy = dy + (snap.dirY - dy) * dirAlpha
         val ndz = dz + (snap.dirZ - dz) * dirAlpha

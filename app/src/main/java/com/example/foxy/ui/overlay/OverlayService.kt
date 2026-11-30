@@ -164,7 +164,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.radarEnabled  = stateFlow.value.radarEnabled
         hud.fovEnabled      = stateFlow.value.fovEnabled
         hud.lineEnabled     = stateFlow.value.lineEnabled
-        hud.setHideTeammates(stateFlow.value.hideTeammates)
+        hud.setPlayerCount(stateFlow.value.playerCountEnabled)
         hud.setVpnConnected(stateFlow.value.isConnected)
         hud.fovRadiusDp   = stateFlow.value.fovRadiusDp
         hud.smoothEnabled = true
@@ -289,9 +289,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                             stateFlow.update { it.copy(lineEnabled = checked) }
                             espHudView?.setLine(checked)
                         },
-                        onHideTeammatesChange = { checked ->
-                            stateFlow.update { it.copy(hideTeammates = checked) }
-                            espHudView?.setHideTeammates(checked)
+                        onPlayerCountChange = { checked ->
+                            stateFlow.update { it.copy(playerCountEnabled = checked) }
+                            espHudView?.setPlayerCount(checked)
                         },
                         widthScale      = widthScale,
                         heightScale     = heightScale,

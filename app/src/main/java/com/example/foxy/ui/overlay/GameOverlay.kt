@@ -102,7 +102,7 @@ data class GameOverlayState(
     val fovEnabled: Boolean = false,
     val fovRadiusDp: Float = 60f,
     val lineEnabled: Boolean = false,
-    val hideTeammates: Boolean = false,
+    val playerCountEnabled: Boolean = false,
     val languageLabel: String = "Tiếng Việt",
     val isConnected: Boolean = true,
 )
@@ -141,7 +141,7 @@ fun GameOverlay(
     onFovChange: (Boolean) -> Unit = {},
     onFovRadiusChange: (Float) -> Unit = {},
     onLineChange: (Boolean) -> Unit = {},
-    onHideTeammatesChange: (Boolean) -> Unit = {},
+    onPlayerCountChange: (Boolean) -> Unit = {},
     widthScale: Float = 0.75f,
     heightScale: Float = 1.18f,
     onSizeChange: (Float, Float) -> Unit = { _, _ -> },
@@ -185,7 +185,7 @@ fun GameOverlay(
                         fovEnabled = state.fovEnabled,
                         fovRadiusDp = state.fovRadiusDp,
                         lineEnabled = state.lineEnabled,
-                        hideTeammates = state.hideTeammates,
+                        playerCountEnabled = state.playerCountEnabled,
                         onToggle = onEagleEyeChange,
                         onDistanceToggle = onDistanceChange,
                         onBoxToggle = onBoxChange,
@@ -193,7 +193,7 @@ fun GameOverlay(
                         onFovToggle = onFovChange,
                         onFovRadiusChange = onFovRadiusChange,
                         onLineToggle = onLineChange,
-                        onHideTeammatesToggle = onHideTeammatesChange,
+                        onPlayerCountToggle = onPlayerCountChange,
                         modifier = content,
                     )
                     OverlayTab.Settings -> SettingsContent(widthScale, heightScale, onSizeChange, content)
@@ -420,7 +420,7 @@ private fun EagleEyeContent(
     fovEnabled: Boolean,
     fovRadiusDp: Float,
     lineEnabled: Boolean,
-    hideTeammates: Boolean,
+    playerCountEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onDistanceToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
@@ -428,10 +428,10 @@ private fun EagleEyeContent(
     onFovToggle: (Boolean) -> Unit,
     onFovRadiusChange: (Float) -> Unit,
     onLineToggle: (Boolean) -> Unit,
-    onHideTeammatesToggle: (Boolean) -> Unit,
+    onPlayerCountToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled)
+    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled || playerCountEnabled)
     val view = LocalView.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -470,6 +470,12 @@ private fun EagleEyeContent(
                 subtitle = "Hiện khoảng cách [ID] Xm và thanh máu",
                 checked = distanceEnabled,
                 onToggle = onDistanceToggle,
+            )
+            EagleEyeOptionRow(
+                title = "Báo Player",
+                subtitle = "Hiện số lượng địch căn giữa phía trên",
+                checked = playerCountEnabled,
+                onToggle = onPlayerCountToggle,
             )
             EagleEyeOptionRow(
                 title = "Khung nổi bật (Box)",
@@ -528,12 +534,6 @@ private fun EagleEyeContent(
                 subtitle = "Kẻ đường nối tới mục tiêu",
                 checked = lineEnabled,
                 onToggle = onLineToggle,
-            )
-            EagleEyeOptionRow(
-                title = "Ẩn đồng đội",
-                subtitle = "Không vẽ ESP lên đồng đội cùng team",
-                checked = hideTeammates,
-                onToggle = onHideTeammatesToggle,
             )
         }
     }
