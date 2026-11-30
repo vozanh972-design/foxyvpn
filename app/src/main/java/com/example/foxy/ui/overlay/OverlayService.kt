@@ -164,7 +164,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.radarEnabled  = stateFlow.value.radarEnabled
         hud.fovEnabled      = stateFlow.value.fovEnabled
         hud.lineEnabled     = stateFlow.value.lineEnabled
-        hud.hideTeammates   = stateFlow.value.hideTeammates
+        hud.setHideTeammates(stateFlow.value.hideTeammates)
         hud.setVpnConnected(stateFlow.value.isConnected)
         hud.fovRadiusDp   = stateFlow.value.fovRadiusDp
         hud.smoothEnabled = true
