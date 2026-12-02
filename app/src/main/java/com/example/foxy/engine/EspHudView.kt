@@ -37,10 +37,13 @@ class EspHudView(context: Context) : View(context) {
     @Volatile var boxAlpha   = 255
     @Volatile var lineAlpha  = 255
     @Volatile var radarEnabled  = false
+    @Volatile var radarV2Enabled = false
+        private set
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text  = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tmpRect = RectF()
+    private val tmpPath = Path()
     private val poseFrames:   HashMap<Int, EspPoseInterpolator> = HashMap()
     private val localSmoother = LocalCameraSmoother()
     private var lastFrame = 0L
@@ -49,7 +52,7 @@ class EspHudView(context: Context) : View(context) {
     @Volatile private var lastKnownLocalPlayer: EspEntityStore.Entity? = null
 
     private val isRenderActive: Boolean
-        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled || playerCountEnabled)
+        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled)
 
     // ─── Tốc độ render: target 60fps = 16ms, dùng Choreographer ──
     // postInvalidateOnAnimation() sync với vsync của màn hình thay vì invalidate() loop thô
@@ -75,8 +78,9 @@ class EspHudView(context: Context) : View(context) {
         }
 
         if (espEnabled) {
-            if (effectiveSnap != null) {
-                if (distanceEnabled || boxEnabled || radarEnabled || lineEnabled) drawEsp(canvas, effectiveSnap)
+            val smoothSnap = if (effectiveSnap != null) localSmoother.smooth(effectiveSnap) else null
+            if (smoothSnap != null) {
+                if (distanceEnabled || boxEnabled || radarEnabled || lineEnabled) drawEsp(canvas, smoothSnap)
             } else {
                 poseFrames.clear()
                 lastFrame = 0L
@@ -85,6 +89,9 @@ class EspHudView(context: Context) : View(context) {
             // Vòng tâm luôn căn giữa màn hình (hiển thị ngay cả khi chưa có snapshot để dễ căn chỉnh)
             if (fovEnabled) {
                 drawFovCircle(canvas)
+                if (radarV2Enabled && smoothSnap != null) {
+                    drawRadarV2(canvas, smoothSnap)
+                }
             }
 
             // Báo số lượng Player căn giữa trên cùng
@@ -124,6 +131,12 @@ class EspHudView(context: Context) : View(context) {
     /** Bật/tắt Radar độc lập */
     fun setRadar(on: Boolean) {
         radarEnabled = on
+        syncRenderLoop()
+    }
+
+    /** Bật/tắt Radar V2 (mũi tên + khoảng cách 360° quanh vòng tâm FOV) */
+    fun setRadarV2(on: Boolean) {
+        radarV2Enabled = on
         syncRenderLoop()
     }
 
@@ -175,16 +188,13 @@ class EspHudView(context: Context) : View(context) {
 
     // ─── drawEsp: Skeleton ESP posture-aware — xuyên tường, xa=xanh, gần=đỏ ──
 
-    private fun drawEsp(canvas: Canvas, snapshot: EspEntityStore.Snapshot) {
+    private fun drawEsp(canvas: Canvas, smoothSnap: EspEntityStore.Snapshot) {
         val W = width.toFloat()
         val H = height.toFloat()
         if (W <= 0f || H <= 0f) return
 
         val now = System.currentTimeMillis()
         lastFrame = now
-
-        // Làm mượt vị trí & hướng camera của localPlayer theo đúng nhịp 60-120Hz của màn hình
-        val smoothSnap = localSmoother.smooth(snapshot)
 
         val seen = HashSet<Int>()
         val localTeam = smoothSnap.localPlayer?.team ?: -1
@@ -334,9 +344,83 @@ class EspHudView(context: Context) : View(context) {
         val r = dp(fovRadiusDp)
 
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = dp(1.2f)
-        paint.color = Color.argb(175, 255, 255, 255)
+        paint.strokeWidth = if (radarV2Enabled) dp(1.4f) else dp(1.2f)
+        paint.color = if (radarV2Enabled) Color.argb(215, 225, 35, 35) else Color.argb(175, 255, 255, 255)
         canvas.drawCircle(cx, cy, r, paint)
+    }
+
+    // ─── drawRadarV2: mũi tên vàng + badge mét quanh vòng tâm FOV 360° ──
+
+    private fun drawRadarV2(canvas: Canvas, snapshot: EspEntityStore.Snapshot) {
+        val lp = snapshot.localPlayer ?: return
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        if (cx <= 0f || cy <= 0f) return
+
+        val r = dp(fovRadiusDp)
+        val arrowLen = dp(9.5f)
+        val arrowHalfW = dp(5.2f)
+        val pillOffset = dp(17f)
+        val pillH = dp(15f)
+
+        text.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        text.textSize = dp(8.8f)
+        text.textAlign = Paint.Align.CENTER
+
+        for (entity in snapshot.entities) {
+            val relX = entity.x - lp.x
+            val relY = entity.y - lp.y
+            val relZ = entity.z - lp.z
+            val dist = sqrt(relX * relX + relY * relY + relZ * relZ)
+            if (dist < 0.5f || dist > 350f) continue
+
+            val rot = PacketProjection.radar(relX, relZ, snapshot.yawRadians)
+            // rot[0] = right, rot[1] = forward -> trên màn hình: top = -PI/2, right = 0, bottom = +PI/2, left = PI
+            val angle = atan2(-rot[1], rot[0])
+            val cosA = cos(angle)
+            val sinA = sin(angle)
+
+            // 1. Mũi tên tam giác vàng viền đen nằm ngay trên vành vòng tâm, chĩa ra hướng địch
+            val tipX = cx + cosA * (r + dp(2f))
+            val tipY = cy + sinA * (r + dp(2f))
+            val baseCx = cx + cosA * (r + dp(2f) - arrowLen)
+            val baseCy = cy + sinA * (r + dp(2f) - arrowLen)
+            val perpX = -sinA * arrowHalfW
+            val perpY = cosA * arrowHalfW
+
+            tmpPath.reset()
+            tmpPath.moveTo(tipX, tipY)
+            tmpPath.lineTo(baseCx + perpX, baseCy + perpY)
+            tmpPath.lineTo(baseCx - perpX, baseCy - perpY)
+            tmpPath.close()
+
+            paint.style = Paint.Style.FILL
+            paint.color = if (entity.knocked) Color.rgb(255, 85, 45) else Color.rgb(255, 225, 0)
+            canvas.drawPath(tmpPath, paint)
+
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = dp(1.1f)
+            paint.color = Color.BLACK
+            canvas.drawPath(tmpPath, paint)
+
+            // 2. Nhãn khoảng cách "Xm" nền tối nằm ngay phía trong vành tròn
+            val labelR = (r - pillOffset).coerceAtLeast(dp(16f))
+            val px = cx + cosA * labelR
+            val py = cy + sinA * labelR
+            val distTxt = "${dist.toInt()} m"
+            val tw = text.measureText(distTxt)
+            val pillW = tw + dp(8f)
+
+            tmpRect.set(px - pillW * 0.5f, py - pillH * 0.5f, px + pillW * 0.5f, py + pillH * 0.5f)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(205, 16, 18, 22)
+            canvas.drawRoundRect(tmpRect, dp(3.5f), dp(3.5f), paint)
+
+            val fm = text.fontMetrics
+            val ty = py - (fm.ascent + fm.descent) * 0.5f
+            text.color = Color.WHITE
+            canvas.drawText(distTxt, px, ty, text)
+        }
     }
 
     // ─── drawSnapLine: đường chỉ từ cạnh dưới màn hình lên tới mép dưới mục tiêu ──

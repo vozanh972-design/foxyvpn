@@ -99,6 +99,7 @@ data class GameOverlayState(
     val distanceEnabled: Boolean = true,
     val boxEnabled: Boolean = false,
     val radarEnabled: Boolean = false,
+    val radarV2Enabled: Boolean = false,
     val fovEnabled: Boolean = false,
     val fovRadiusDp: Float = 60f,
     val lineEnabled: Boolean = false,
@@ -138,6 +139,7 @@ fun GameOverlay(
     onDistanceChange: (Boolean) -> Unit = {},
     onBoxChange: (Boolean) -> Unit = {},
     onRadarChange: (Boolean) -> Unit = {},
+    onRadarV2Change: (Boolean) -> Unit = {},
     onFovChange: (Boolean) -> Unit = {},
     onFovRadiusChange: (Float) -> Unit = {},
     onLineChange: (Boolean) -> Unit = {},
@@ -182,6 +184,7 @@ fun GameOverlay(
                         distanceEnabled = state.distanceEnabled,
                         boxEnabled = state.boxEnabled,
                         radarEnabled = state.radarEnabled,
+                        radarV2Enabled = state.radarV2Enabled,
                         fovEnabled = state.fovEnabled,
                         fovRadiusDp = state.fovRadiusDp,
                         lineEnabled = state.lineEnabled,
@@ -190,6 +193,7 @@ fun GameOverlay(
                         onDistanceToggle = onDistanceChange,
                         onBoxToggle = onBoxChange,
                         onRadarToggle = onRadarChange,
+                        onRadarV2Toggle = onRadarV2Change,
                         onFovToggle = onFovChange,
                         onFovRadiusChange = onFovRadiusChange,
                         onLineToggle = onLineChange,
@@ -417,6 +421,7 @@ private fun EagleEyeContent(
     distanceEnabled: Boolean,
     boxEnabled: Boolean,
     radarEnabled: Boolean,
+    radarV2Enabled: Boolean,
     fovEnabled: Boolean,
     fovRadiusDp: Float,
     lineEnabled: Boolean,
@@ -425,13 +430,14 @@ private fun EagleEyeContent(
     onDistanceToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
     onRadarToggle: (Boolean) -> Unit,
+    onRadarV2Toggle: (Boolean) -> Unit,
     onFovToggle: (Boolean) -> Unit,
     onFovRadiusChange: (Float) -> Unit,
     onLineToggle: (Boolean) -> Unit,
     onPlayerCountToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || fovEnabled || lineEnabled || playerCountEnabled)
+    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled)
     val view = LocalView.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -488,6 +494,12 @@ private fun EagleEyeContent(
                 subtitle = "Gom chấm tròn mục tiêu vào vòng radar",
                 checked = radarEnabled,
                 onToggle = onRadarToggle,
+            )
+            EagleEyeOptionRow(
+                title = "Radar V2",
+                subtitle = "Mũi tên + mét quanh vòng tâm FOV (nhìn 360°)",
+                checked = radarV2Enabled,
+                onToggle = onRadarV2Toggle,
             )
             EagleEyeOptionRow(
                 title = "Vòng tâm",

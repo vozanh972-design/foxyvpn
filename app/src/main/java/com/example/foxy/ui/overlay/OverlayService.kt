@@ -162,6 +162,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.distanceEnabled = stateFlow.value.distanceEnabled
         hud.boxEnabled      = stateFlow.value.boxEnabled
         hud.radarEnabled  = stateFlow.value.radarEnabled
+        hud.setRadarV2(stateFlow.value.radarV2Enabled)
         hud.fovEnabled      = stateFlow.value.fovEnabled
         hud.lineEnabled     = stateFlow.value.lineEnabled
         hud.setPlayerCount(stateFlow.value.playerCountEnabled)
@@ -274,6 +275,17 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                             // ═══ RADAR → bật/tắt độc lập ═══
                             stateFlow.update { it.copy(radarEnabled = checked) }
                             espHudView?.setRadar(checked)
+                        },
+                        onRadarV2Change = { checked ->
+                            // ═══ RADAR V2 → mũi tên + mét quanh vòng tâm FOV 360° ═══
+                            stateFlow.update {
+                                it.copy(
+                                    radarV2Enabled = checked,
+                                    fovEnabled = if (checked) true else it.fovEnabled,
+                                )
+                            }
+                            espHudView?.setRadarV2(checked)
+                            if (checked) espHudView?.setFov(true)
                         },
                         onFovChange     = { checked ->
                             // ═══ VÒNG TÂM (FOV) → bật/tắt độc lập ═══
