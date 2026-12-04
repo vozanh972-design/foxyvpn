@@ -75,7 +75,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private var widthScale  by mutableFloatStateOf(0.75f)
     private var heightScale by mutableFloatStateOf(1.18f)
     private var tab         by mutableStateOf(OverlayTab.Home)
-    private var boost       by mutableStateOf(BoostState())
+    private var boost       by mutableStateOf(boostFlow.value)
     private var overlayAlpha by mutableFloatStateOf(1.0f)
 
     private var chipX = 0; private var chipY = 0
@@ -233,30 +233,15 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         boost           = boost,
                         onBoostChange   = { newBoost ->
                             boost = newBoost
-                            FreezeController.configure(
-                                manualAvailable = newBoost.manualFreeze,
-                                manualFreeze = FreezeController.manualFreeze && newBoost.manualFreeze,
-                                autoFreeze = newBoost.autoFreeze,
-                                aimLag = newBoost.aimLag,
-                                scopeFreeze = newBoost.scopeFreeze,
-                            )
+                            boostFlow.value = newBoost
+                            applyBoostState(newBoost)
                             updateFreezeButton(newBoost.manualFreeze)
-                            NetworkFeatures.configure(
-                                magnet = newBoost.magnet,
-                                ghost = newBoost.ghost,
-                                under = newBoost.under,
-                                wall = newBoost.wall,
-                                teleport = newBoost.teleport,
-                                speed = newBoost.speed,
-                            )
-                            AimCombatEngine.configure(
-                                enabled = newBoost.magnet,
-                                bone = AimCombatEngine.HITPART_HEAD,
-                            )
                         },
                         onTeleportTrigger = {
                             NetworkFeatures.nextTeleport()
-                            boost = boost.copy(teleportState = NetworkFeatures.teleportState())
+                            val updated = boost.copy(teleportState = NetworkFeatures.teleportState())
+                            boost = updated
+                            boostFlow.value = updated
                         },
                         onEagleEyeChange= { checked ->
                             // ═══ MẮT THẦN → công tắc tổng mở/tắt các mục bên dưới ═══
@@ -523,6 +508,29 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     companion object {
         private const val NOTIF_ID = 2002
         val stateFlow = MutableStateFlow(GameOverlayState())
+        val boostFlow = MutableStateFlow(BoostState())
+
+        fun applyBoostState(newBoost: BoostState) {
+            FreezeController.configure(
+                manualAvailable = newBoost.manualFreeze,
+                manualFreeze = FreezeController.manualFreeze && newBoost.manualFreeze,
+                autoFreeze = newBoost.autoFreeze,
+                aimLag = newBoost.aimLag,
+                scopeFreeze = newBoost.scopeFreeze,
+            )
+            NetworkFeatures.configure(
+                magnet = newBoost.magnet,
+                ghost = newBoost.ghost,
+                under = newBoost.under,
+                wall = newBoost.wall,
+                teleport = newBoost.teleport,
+                speed = newBoost.speed,
+            )
+            AimCombatEngine.configure(
+                enabled = newBoost.magnet,
+                bone = AimCombatEngine.HITPART_HEAD,
+            )
+        }
 
         fun start(context: Context) {
             if (Settings.canDrawOverlays(context)) ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))

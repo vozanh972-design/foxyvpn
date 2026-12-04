@@ -458,8 +458,8 @@ object PoseFreezeEngine {
                 0, 3 -> pos += 1
                 1, 2 -> pos += 2
                 4 -> {
-                    out[pos] = (((encodedBody.size ushr 8) and 0xFF) xor header.xorKey).toByte()
-                    out[pos + 1] = ((encodedBody.size and 0xFF) xor header.xorKey).toByte()
+                    out[pos] = ((encodedBody.size and 0xFF) xor header.xorKey).toByte()
+                    out[pos + 1] = (((encodedBody.size ushr 8) and 0xFF) xor header.xorKey).toByte()
                     pos += 2
                     wroteLen = true
                 }

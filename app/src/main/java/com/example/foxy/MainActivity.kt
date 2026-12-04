@@ -285,31 +285,16 @@ class MainActivity : ComponentActivity() {
                                                                         },
                                                                         onBoostChange = { nb ->
                                                                             boostState = nb
-                                                                            com.example.foxy.engine.FreezeController.configure(
-                                                                                manualAvailable = nb.manualFreeze,
-                                                                                manualFreeze = com.example.foxy.engine.FreezeController.manualFreeze && nb.manualFreeze,
-                                                                                autoFreeze = nb.autoFreeze,
-                                                                                aimLag = nb.aimLag,
-                                                                                scopeFreeze = nb.scopeFreeze,
-                                                                            )
-                                                                            com.example.foxy.engine.NetworkFeatures.configure(
-                                                                                magnet = nb.magnet,
-                                                                                ghost = nb.ghost,
-                                                                                under = nb.under,
-                                                                                wall = nb.wall,
-                                                                                teleport = nb.teleport,
-                                                                                speed = nb.speed,
-                                                                            )
-                                                                            com.example.foxy.engine.AimCombatEngine.configure(
-                                                                                enabled = nb.magnet,
-                                                                                bone = com.example.foxy.engine.AimCombatEngine.HITPART_HEAD,
-                                                                            )
+                                                                            com.example.foxy.ui.overlay.OverlayService.boostFlow.value = nb
+                                                                            com.example.foxy.ui.overlay.OverlayService.applyBoostState(nb)
                                                                         },
                                                                         onTeleportTrigger = {
                                                                             com.example.foxy.engine.NetworkFeatures.nextTeleport()
-                                                                            boostState = boostState.copy(
+                                                                            val updated = boostState.copy(
                                                                                 teleportState = com.example.foxy.engine.NetworkFeatures.teleportState(),
                                                                             )
+                                                                            boostState = updated
+                                                                            com.example.foxy.ui.overlay.OverlayService.boostFlow.value = updated
                                                                         },
                                                                     )
                                                                     2 -> com.example.foxy.ui.home.ManageScreen(

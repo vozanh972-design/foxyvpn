@@ -430,10 +430,12 @@ class PacketTunnelEngine(
                     // === ESP detection (inbound: server → game) ===
                     // GameProtocolEngine.processUdp luôn chạy để detect phase
                     try { GameProtocolEngine.processUdp(flowKey, data, false) } catch (_: Exception) {}
-                    // PoseFreezeEngine chỉ hoạt động khi INGAME
-                    val out = if (GamePhaseDetector.isIngame()) {
-                        try { PoseFreezeEngine.transformDownlink(flowKey, data) } catch (_: Exception) { data }
-                    } else data
+                    // PoseFreezeEngine chạy trực tiếp trên gói game (2001/2002/2012) như PigBoy
+                    val out = try {
+                        PoseFreezeEngine.transformDownlink(flowKey, data)
+                    } catch (_: Exception) {
+                        data
+                    }
 
                     // Inject về TUN
                     writeTun(buildUdpPkt(serverIp, serverPort, clientIp, clientPort, out))

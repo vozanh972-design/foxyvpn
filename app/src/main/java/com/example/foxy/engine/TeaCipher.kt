@@ -83,11 +83,11 @@ object TeaCipher {
         val blockOut = ByteArray(8)
         var i = 0
         while (i < totalLen) {
-            for (j in 0..7) blockIn[j] = (padded[i + j].toInt() xor prevC[j].toInt()).toByte()
+            for (j in 0..7) blockIn[j] = (padded[i + j].toInt() xor prevP[j].toInt()).toByte()
             encryptBlock(key, blockIn, blockOut)
-            for (j in 0..7) cipher[i + j] = (blockOut[j].toInt() xor prevP[j].toInt()).toByte()
-            System.arraycopy(blockIn, 0, prevP, 0, 8)
-            System.arraycopy(cipher, i, prevC, 0, 8)
+            for (j in 0..7) cipher[i + j] = (blockOut[j].toInt() xor prevC[j].toInt()).toByte()
+            System.arraycopy(blockIn, 0, prevC, 0, 8)
+            System.arraycopy(cipher, i, prevP, 0, 8)
             i += 8
         }
         return cipher
