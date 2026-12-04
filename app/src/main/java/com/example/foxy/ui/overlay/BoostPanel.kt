@@ -67,9 +67,9 @@ internal fun BoostContent(
     Column(
         modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.Black.copy(alpha = 0.22f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp))
+            .clip(androidx.compose.foundation.shape.CutCornerShape(8.dp))
+            .background(Color(0xFF0B0B0D).copy(alpha = 0.85f))
+            .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(8.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -80,17 +80,19 @@ internal fun BoostContent(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        SectionHeader("FREEZE PROTOCOL")
+        SectionHeader("01–04 · FREEZE PROTOCOL")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
-                title = "Freeze",
-                subtitle = "Hiện nút nổi khóa vị trí",
+                index = "01",
+                title = "FREEZE",
+                subtitle = "Nút nổi khóa vị trí",
                 checked = boost.manualFreeze,
                 onToggle = { onChange(boost.copy(manualFreeze = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
-                title = "Auto Freeze",
+                index = "02",
+                title = "AUTO FREEZE",
                 subtitle = "Tự động đóng băng",
                 checked = boost.autoFreeze,
                 onToggle = { onChange(boost.copy(autoFreeze = it)) },
@@ -99,14 +101,16 @@ internal fun BoostContent(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
-                title = "Aim Lag",
+                index = "03",
+                title = "AIM LAG",
                 subtitle = "Giữ vị trí khi bắn",
                 checked = boost.aimLag,
                 onToggle = { onChange(boost.copy(aimLag = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
-                title = "Scope Freeze",
+                index = "04",
+                title = "SCOPE FREEZE",
                 subtitle = "Giữ vị trí khi ngắm",
                 checked = boost.scopeFreeze,
                 onToggle = { onChange(boost.copy(scopeFreeze = it)) },
@@ -114,17 +118,19 @@ internal fun BoostContent(
             )
         }
 
-        SectionHeader("NETWORK")
+        SectionHeader("05–08 · NETWORK")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
-                title = "Magnetic",
-                subtitle = "Kéo hướng ngắm khi bắn/ngắm",
+                index = "05",
+                title = "MAGNETIC",
+                subtitle = "Kéo hướng ngắm bắn/scope",
                 checked = boost.magnet,
                 onToggle = { onChange(boost.copy(magnet = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
-                title = "Ghost Hacker",
+                index = "06",
+                title = "GHOST HACKER",
                 subtitle = "LOCK POS.",
                 checked = boost.ghost,
                 onToggle = { onChange(boost.copy(ghost = it)) },
@@ -133,14 +139,16 @@ internal fun BoostContent(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
-                title = "Under Player",
-                subtitle = "Chui đất (nhả khi bắn/ngắm)",
+                index = "07",
+                title = "UNDER PLAYER",
+                subtitle = "Chui đất (nhả khi bắn)",
                 checked = boost.under,
                 onToggle = { onChange(boost.copy(under = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
-                title = "Wall Pass",
+                index = "08",
+                title = "WALL PASS",
                 subtitle = "Xuyên tường theo hướng nhìn",
                 checked = boost.wall,
                 onToggle = { onChange(boost.copy(wall = it)) },
@@ -149,12 +157,13 @@ internal fun BoostContent(
         }
 
         val tpStatusLabel = when (boost.teleportState) {
-            1 -> "Đang giữ gói (${boost.speed}x)"
-            2 -> "Đang phát lại..."
-            else -> "Sẵn sàng (${boost.speed}x)"
+            1 -> "HOLDING (${boost.speed}x)"
+            2 -> "REPLAYING..."
+            else -> "READY (${boost.speed}x)"
         }
         FeatureToggleCard(
-            title = "Teleport",
+            index = "09",
+            title = "TELEPORT",
             subtitle = "Giữ & phát lại · $tpStatusLabel",
             checked = boost.teleport,
             onToggle = { onChange(boost.copy(teleport = it, teleportState = if (it) boost.teleportState else 0)) },
@@ -236,31 +245,63 @@ private fun SectionHeader(title: String) {
 
 @Composable
 private fun FeatureToggleCard(
+    index: String,
     title: String,
     subtitle: String,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cardShape = androidx.compose.foundation.shape.CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
     Row(
         modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (checked) VeilColors.Accent.copy(alpha = 0.14f) else CardBg)
-            .border(1.dp, if (checked) VeilColors.Accent.copy(alpha = 0.65f) else Color.Transparent, RoundedCornerShape(14.dp))
+            .heightIn(min = 46.dp)
+            .clip(cardShape)
+            .background(if (checked) Color(0xFF1A120D) else Color(0xFF121216))
+            .border(
+                1.dp,
+                if (checked) VeilColors.Accent.copy(alpha = 0.85f) else Color(0xFF26262F),
+                cardShape,
+            )
             .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.weight(1f).padding(end = 6.dp)) {
-            Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Soft, fontSize = 10.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    index,
+                    color = if (checked) VeilColors.Accent else Color(0xFF6B6B78),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+                Text(
+                    title,
+                    color = Color(0xFFF4F4F6),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.6.sp,
+                )
+            }
+            Text(subtitle, color = Color(0xFF7E7E8C), fontSize = 9.5.sp)
         }
+        // Blocky industrial toggle switch (matching PHANTOM screenshots 3 & 4)
         Box(
-            Modifier.size(34.dp, 20.dp).clip(RoundedCornerShape(10.dp))
-                .background(if (checked) VeilColors.Accent else Color.White.copy(alpha = 0.18f)).padding(2.dp),
+            Modifier
+                .size(34.dp, 18.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(if (checked) VeilColors.Accent else Color(0xFF1E1E26))
+                .border(1.dp, if (checked) VeilColors.Accent else Color(0xFF32323D), RoundedCornerShape(2.dp))
+                .padding(2.dp),
             contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.size(16.dp).background(Color.White, CircleShape)) }
+        ) {
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .background(if (checked) Color(0xFF0B0B0D) else Color(0xFF6B6B78), RoundedCornerShape(1.dp)),
+            )
+        }
     }
 }

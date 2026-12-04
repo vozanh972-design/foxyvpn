@@ -162,9 +162,9 @@ fun GameOverlay(
         Row(
             modifier
                 .requiredSize(panelW, panelH)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color(0xFF1C2A2D).copy(alpha = 0.96f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
+                .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp))
+                .background(Color(0xFF0B0B0D).copy(alpha = 0.96f))
+                .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(topStart = 14.dp, bottomEnd = 14.dp))
                 .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -232,9 +232,9 @@ fun PingChip(
     Box(
         modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF1C2A2D).copy(alpha = 0.92f))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+            .clip(androidx.compose.foundation.shape.CutCornerShape(8.dp))
+            .background(Color(0xFF0B0B0D).copy(alpha = 0.94f))
+            .border(1.dp, VeilColors.Accent.copy(alpha = 0.8f), androidx.compose.foundation.shape.CutCornerShape(8.dp))
             .clickable(onClickLabel = "Mở bảng điều khiển", role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -249,15 +249,20 @@ fun PingChip(
 @Composable
 private fun Rail(selected: OverlayTab, onSelect: (OverlayTab) -> Unit) {
     Column(
-        Modifier.width(52.dp).fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.06f)).padding(6.dp),
+        Modifier.width(52.dp).fillMaxHeight()
+            .clip(androidx.compose.foundation.shape.CutCornerShape(8.dp))
+            .background(Color(0xFF121216))
+            .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(8.dp))
+            .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         OverlayTab.entries.forEach { t ->
             val on = t == selected
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
+                Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CutCornerShape(5.dp))
                     .background(if (on) VeilColors.Accent.copy(alpha = 0.18f) else Color.Transparent)
+                    .border(1.dp, if (on) VeilColors.Accent.copy(alpha = 0.65f) else Color.Transparent, androidx.compose.foundation.shape.CutCornerShape(5.dp))
                     .clickable(role = Role.Tab) { onSelect(t) },
                 contentAlignment = Alignment.Center,
             ) {
