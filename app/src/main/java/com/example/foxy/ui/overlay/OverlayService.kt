@@ -199,6 +199,11 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 val state by stateFlow.collectAsState()
+                val syncedBoost by boostFlow.collectAsState()
+                androidx.compose.runtime.LaunchedEffect(syncedBoost) {
+                    boost = syncedBoost
+                    updateFreezeButton(syncedBoost.manualFreeze)
+                }
                 VeilTheme {
                     GameOverlay(
                         state           = state,
