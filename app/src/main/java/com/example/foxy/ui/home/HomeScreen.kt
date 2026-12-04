@@ -29,10 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,7 +137,6 @@ fun HomeScreen(
             .fillMaxSize()
             .background(FoxyColors.Bg)
             .statusBarsPadding()
-            .navigationBarsPadding()
             .padding(horizontal = 18.dp),
     ) {
         // ─── Top Header: HOME + Game Pill + Menu ───────────────────
@@ -176,17 +176,13 @@ fun HomeScreen(
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
                 Box(
                     modifier = Modifier
                         .clip(CutCornerShape(4.dp))
                         .background(FoxyColors.Surface)
                         .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
                         .clickable(onClick = onServerClick)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Text(
                         text = state.serverCountryCode,
@@ -195,23 +191,6 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
                         letterSpacing = 1.sp,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CutCornerShape(4.dp))
-                        .background(FoxyColors.Surface)
-                        .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
-                        .clickable(onClick = onMenuClick),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Menu,
-                        contentDescription = "Menu",
-                        tint = FoxyColors.Ink,
-                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -466,7 +445,11 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+            ) {
                 Text(
                     text = when {
                         isOn -> "DISCONNECT VPN"
@@ -484,6 +467,7 @@ fun HomeScreen(
                     color = if (isOn) FoxyColors.Muted else FoxyColors.Bg.copy(alpha = 0.78f),
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
                 )
             }
 
@@ -585,6 +569,384 @@ fun SignalBars(level: Int, modifier: Modifier = Modifier) {
                     .background(if (active) FoxyColors.Orange else FoxyColors.Border),
             )
         }
+    }
+}
+
+@Composable
+fun FoxyBottomNavBar(
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val items = listOf(
+        Triple(0, "HOME", Icons.Rounded.Home),
+        Triple(1, "FEATURES", Icons.Rounded.Tune),
+        Triple(2, "MANAGE", Icons.Rounded.ViewAgenda),
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0E0E12))
+            .navigationBarsPadding(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(FoxyColors.Border),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEach { (idx, label, icon) ->
+                val selected = selectedTab == idx
+                val tint = if (selected) FoxyColors.Orange else FoxyColors.Muted
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(60.dp)
+                        .clickable { onSelectTab(idx) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(26.dp)
+                            .height(2.5.dp)
+                            .background(if (selected) FoxyColors.Orange else Color.Transparent),
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = tint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = label,
+                            color = tint,
+                            fontSize = 9.5.sp,
+                            fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 1.sp,
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FeaturesScreen(
+    boost: com.example.foxy.ui.overlay.BoostState,
+    onBoostChange: (com.example.foxy.ui.overlay.BoostState) -> Unit,
+    onTeleportTrigger: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FoxyColors.Bg)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "FEATURES",
+                color = FoxyColors.Ink,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 2.sp,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CutCornerShape(4.dp))
+                    .background(FoxyColors.OrangeTint)
+                    .border(1.dp, FoxyColors.Orange.copy(alpha = 0.5f), CutCornerShape(4.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = "PIGBOY ENGINE",
+                    color = FoxyColors.Orange,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.sp,
+                )
+            }
+        }
+        Text(
+            text = "changes apply in real-time to active tunnel",
+            color = FoxyColors.Muted,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+        com.example.foxy.ui.overlay.BoostContent(
+            boost = boost,
+            onChange = onBoostChange,
+            onTeleportTrigger = onTeleportTrigger,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+        )
+    }
+}
+
+@Composable
+fun ManageScreen(
+    selectedGame: GameOption,
+    onSelectGame: (GameOption) -> Unit,
+    isVip: Boolean,
+    licenseKey: String,
+    onAccountClick: () -> Unit,
+    onAdvancedClick: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cardShape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FoxyColors.Bg)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "MANAGE",
+                color = FoxyColors.Ink,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 2.sp,
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CutCornerShape(4.dp))
+                    .background(FoxyColors.Surface)
+                    .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = if (isVip) "VIP" else "FREE",
+                    color = FoxyColors.Orange,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.sp,
+                )
+            }
+        }
+
+        // THIS DEVICE / KEY STATUS card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(FoxyColors.Surface)
+                .border(1.dp, FoxyColors.Border, cardShape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "THIS DEVICE",
+                    color = FoxyColors.Muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.2.sp,
+                )
+                Text(
+                    text = "BOUND",
+                    color = FoxyColors.Orange,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            Text(
+                text = if (licenseKey.isBlank()) "NO ACTIVE KEY" else licenseKey,
+                color = FoxyColors.Ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 1.sp,
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // TARGET GAME selector
+        Text(
+            text = "TARGET GAME",
+            color = FoxyColors.Muted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 1.4.sp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GameOption.entries.forEach { game ->
+                val selected = game == selectedGame
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CutCornerShape(6.dp))
+                        .background(if (selected) FoxyColors.OrangeTint else FoxyColors.Surface)
+                        .border(
+                            1.dp,
+                            if (selected) FoxyColors.Orange else FoxyColors.Border,
+                            CutCornerShape(6.dp),
+                        )
+                        .clickable { onSelectGame(game) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = game.code,
+                        color = if (selected) FoxyColors.Orange else FoxyColors.Ink,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // ACCOUNT & SETTINGS rows
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ManageActionRow(
+                tag = "A",
+                title = "ACCOUNT & LICENSE",
+                subtitle = "Xem thông tin gói và key kích hoạt",
+                onClick = onAccountClick,
+            )
+            ManageActionRow(
+                tag = "S",
+                title = "SETTINGS & LANGUAGE",
+                subtitle = "Ngôn ngữ, giao diện, tùy chọn kết nối",
+                onClick = onAdvancedClick,
+            )
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // LOG OUT button (red tactical button matching PHANTOM Screenshot 5)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(Color(0x22EF4444))
+                .border(1.dp, FoxyColors.Danger.copy(alpha = 0.65f), cardShape)
+                .clickable(onClick = onLogout)
+                .padding(vertical = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "LOG OUT",
+                color = FoxyColors.Danger,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 2.sp,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun ManageActionRow(
+    tag: String,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val shape = CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(FoxyColors.Surface)
+            .border(1.dp, FoxyColors.Border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(CutCornerShape(4.dp))
+                .background(FoxyColors.SurfaceElevated)
+                .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = tag,
+                color = FoxyColors.Orange,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Monospace,
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = FoxyColors.Ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 0.8.sp,
+            )
+            Text(
+                text = subtitle,
+                color = FoxyColors.Muted,
+                fontSize = 11.sp,
+            )
+        }
+        Text(
+            text = "›",
+            color = FoxyColors.Muted,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 

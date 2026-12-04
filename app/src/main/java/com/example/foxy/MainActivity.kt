@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
             if (!view.isInEditMode) {
                 SideEffect {
                     val window = (view.context as? Activity)?.window ?: return@SideEffect
-                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = isHomeVisible
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
                 }
             }
 
@@ -162,6 +162,8 @@ class MainActivity : ComponentActivity() {
                                     var showAccount by remember { mutableStateOf(false) }
                                     var showAdvanced by remember { mutableStateOf(false) }
                                     var showFeedback by remember { mutableStateOf(false) }
+                                    var mainTab by remember { mutableStateOf(0) }
+                                    var boostState by remember { mutableStateOf(com.example.foxy.ui.overlay.BoostState()) }
                                     var isDarkTheme by remember { mutableStateOf(keyStore.isDarkTheme()) }
                                     var currentLang by remember { mutableStateOf(keyStore.getLanguage()) }
                                     val currentKey = remember(showSettings, showAccount, isActivated) { keyStore.get() ?: "" }
@@ -266,13 +268,71 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                     }
                                                     else -> {
-                                                        HomeRoute(
-                                                            viewModel     = vm,
-                                                            onMenuClick   = { showSettings = true },
-                                                            onServerClick = { showSettings = true },
-                                                            showBottomNav = false,
-                                                            isDarkTheme   = isDarkTheme,
-                                                        )
+                                                        androidx.compose.foundation.layout.Column(
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        ) {
+                                                            androidx.compose.foundation.layout.Box(
+                                                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                                            ) {
+                                                                when (mainTab) {
+                                                                    1 -> com.example.foxy.ui.home.FeaturesScreen(
+                                                                        boost = boostState,
+                                                                        onBoostChange = { nb ->
+                                                                            boostState = nb
+                                                                            com.example.foxy.engine.FreezeController.configure(
+                                                                                manualAvailable = nb.manualFreeze,
+                                                                                manualFreeze = com.example.foxy.engine.FreezeController.manualFreeze && nb.manualFreeze,
+                                                                                autoFreeze = nb.autoFreeze,
+                                                                                aimLag = nb.aimLag,
+                                                                                scopeFreeze = nb.scopeFreeze,
+                                                                            )
+                                                                            com.example.foxy.engine.NetworkFeatures.configure(
+                                                                                magnet = nb.magnet,
+                                                                                ghost = nb.ghost,
+                                                                                under = nb.under,
+                                                                                wall = nb.wall,
+                                                                                teleport = nb.teleport,
+                                                                                speed = nb.speed,
+                                                                            )
+                                                                            com.example.foxy.engine.AimCombatEngine.configure(
+                                                                                enabled = nb.magnet,
+                                                                                bone = com.example.foxy.engine.AimCombatEngine.HITPART_HEAD,
+                                                                            )
+                                                                        },
+                                                                        onTeleportTrigger = {
+                                                                            com.example.foxy.engine.NetworkFeatures.nextTeleport()
+                                                                            boostState = boostState.copy(
+                                                                                teleportState = com.example.foxy.engine.NetworkFeatures.teleportState(),
+                                                                            )
+                                                                        },
+                                                                    )
+                                                                    2 -> com.example.foxy.ui.home.ManageScreen(
+                                                                        selectedGame = homeState.selectedGame,
+                                                                        onSelectGame = { vm.selectGame(it) },
+                                                                        isVip = isVip,
+                                                                        licenseKey = currentKey,
+                                                                        onAccountClick = { showAccount = true },
+                                                                        onAdvancedClick = { showAdvanced = true },
+                                                                        onLogout = {
+                                                                            keyStore.clear()
+                                                                            isActivated = false
+                                                                            mainTab = 0
+                                                                        },
+                                                                    )
+                                                                    else -> HomeRoute(
+                                                                        viewModel     = vm,
+                                                                        onMenuClick   = { mainTab = 2 },
+                                                                        onServerClick = { showPicker = true },
+                                                                        showBottomNav = false,
+                                                                        isDarkTheme   = isDarkTheme,
+                                                                    )
+                                                                }
+                                                            }
+                                                            com.example.foxy.ui.home.FoxyBottomNavBar(
+                                                                selectedTab = mainTab,
+                                                                onSelectTab = { mainTab = it },
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
