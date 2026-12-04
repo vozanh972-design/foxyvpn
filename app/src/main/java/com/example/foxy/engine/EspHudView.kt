@@ -39,12 +39,16 @@ class EspHudView(context: Context) : View(context) {
     @Volatile var radarEnabled  = false
     @Volatile var radarV2Enabled = false
         private set
+    @Volatile var mocoEnabled = false
+        private set
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text  = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tmpRect = RectF()
     private val tmpPath = Path()
     private val poseFrames:   HashMap<Int, EspPoseInterpolator> = HashMap()
+    private val prevHpMap:    HashMap<Int, Float> = HashMap()
+    private val mocoMarkedUntilMs: HashMap<Int, Long> = HashMap()
     private val localSmoother = LocalCameraSmoother()
     private var lastFrame = 0L
 
@@ -52,7 +56,7 @@ class EspHudView(context: Context) : View(context) {
     @Volatile private var lastKnownLocalPlayer: EspEntityStore.Entity? = null
 
     private val isRenderActive: Boolean
-        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled)
+        get() = espEnabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled || mocoEnabled)
 
     // ─── Tốc độ render: target 60fps = 16ms, dùng Choreographer ──
     // postInvalidateOnAnimation() sync với vsync của màn hình thay vì invalidate() loop thô
@@ -80,9 +84,11 @@ class EspHudView(context: Context) : View(context) {
         if (espEnabled) {
             val smoothSnap = if (effectiveSnap != null) localSmoother.smooth(effectiveSnap) else null
             if (smoothSnap != null) {
-                if (distanceEnabled || boxEnabled || radarEnabled || lineEnabled) drawEsp(canvas, smoothSnap)
+                if (distanceEnabled || boxEnabled || radarEnabled || lineEnabled || mocoEnabled) drawEsp(canvas, smoothSnap)
             } else {
                 poseFrames.clear()
+                prevHpMap.clear()
+                mocoMarkedUntilMs.clear()
                 lastFrame = 0L
             }
 
@@ -161,6 +167,12 @@ class EspHudView(context: Context) : View(context) {
     /** Bật/tắt Báo Player căn giữa phía trên */
     fun setPlayerCount(on: Boolean) {
         playerCountEnabled = on
+        syncRenderLoop()
+    }
+
+    /** Bật/tắt Moco Đánh Dấu trên đầu địch */
+    fun setMoco(on: Boolean) {
+        mocoEnabled = on
         syncRenderLoop()
     }
 
@@ -325,9 +337,25 @@ class EspHudView(context: Context) : View(context) {
                 val footRef2 = sLFOOT ?: sRFOOT
                 drawNameplate(canvas, entity, headScrX, headScrY - dp(22f), dist, skelColor, isTeammate, footRef2)
             }
+
+            // ══ MOCO ĐÁNH DẤU: mắt Moco trên đầu địch + đếm giờ khi mất máu ══
+            val curHp = entity.hpRatio
+            val prevHp = prevHpMap[entity.id]
+            if (prevHp != null && curHp < prevHp - 0.005f && !isTeammate) {
+                mocoMarkedUntilMs[entity.id] = now + 6000L
+            }
+            prevHpMap[entity.id] = curHp
+
+            if (mocoEnabled && !isTeammate) {
+                val remainMs = ((mocoMarkedUntilMs[entity.id] ?: 0L) - now).coerceAtLeast(0L)
+                val mocoAnchorY = if (distanceEnabled) headScrY - dp(38f) else headScrY - dp(10f)
+                drawMocoMarker(canvas, headScrX, mocoAnchorY, dist, remainMs, alpha)
+            }
         }
 
         poseFrames.keys.retainAll(seen)
+        prevHpMap.keys.retainAll(seen)
+        mocoMarkedUntilMs.keys.retainAll(seen)
 
         // ══ RADAR: chỉ hiện chấm tròn khi radarEnabled = true ════════
         if (radarEnabled) {
@@ -433,6 +461,76 @@ class EspHudView(context: Context) : View(context) {
             Color.red(skelColor), Color.green(skelColor), Color.blue(skelColor)
         )
         canvas.drawLine(W * 0.5f, H, targetX, targetBottomY, paint)
+    }
+
+    // ─── drawMocoMarker: tam giác ngược + con mắt Moco trên đầu địch ──
+
+    private fun drawMocoMarker(
+        canvas: Canvas,
+        cx: Float,
+        tipY: Float,
+        dist: Float,
+        remainMs: Long,
+        alpha: Int,
+    ) {
+        val scale = (1.15f - dist * 0.002f).coerceIn(0.75f, 1.15f)
+        val halfW = dp(9.5f * scale)
+        val h = dp(13f * scale)
+        val topY = tipY - h
+        val isHitMarked = remainMs > 0L
+
+        val accentColor = if (isHitMarked) {
+            Color.argb(alpha, 255, 70, 95)   // Đỏ/hồng rực khi vừa bắn trúng (Moco kích hoạt)
+        } else {
+            Color.argb(alpha, 0, 229, 255)   // Xanh cyan đặc trưng của Moco
+        }
+
+        // Tam giác ngược đỉnh nhọn chỉ xuống đầu địch
+        tmpPath.reset()
+        tmpPath.moveTo(cx - halfW, topY)
+        tmpPath.lineTo(cx + halfW, topY)
+        tmpPath.lineTo(cx, tipY)
+        tmpPath.close()
+
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb((alpha * 0.55f).toInt().coerceIn(0, 255), 8, 16, 24)
+        canvas.drawPath(tmpPath, paint)
+
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dp(1.5f)
+        paint.color = accentColor
+        canvas.drawPath(tmpPath, paint)
+
+        // Con mắt Moco nằm giữa tam giác
+        val eyeCy = topY + h * 0.40f
+        val eyeRx = halfW * 0.48f
+        val eyeRy = h * 0.20f
+        tmpRect.set(cx - eyeRx, eyeCy - eyeRy, cx + eyeRx, eyeCy + eyeRy)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dp(1.1f)
+        paint.color = Color.argb(alpha, 255, 255, 255)
+        canvas.drawOval(tmpRect, paint)
+
+        paint.style = Paint.Style.FILL
+        paint.color = accentColor
+        canvas.drawCircle(cx, eyeCy, dp(1.9f * scale), paint)
+
+        // Thanh đếm ngược 6s ngay phía trên tam giác khi địch vừa bị bắn trúng
+        if (isHitMarked) {
+            val barW = halfW * 1.9f
+            val barL = cx - barW * 0.5f
+            val barT = topY - dp(4.5f)
+            val barB = barT + dp(2.2f)
+            paint.style = Paint.Style.FILL
+            paint.color = Color.argb(160, 12, 12, 18)
+            tmpRect.set(barL, barT, barL + barW, barB)
+            canvas.drawRoundRect(tmpRect, dp(1f), dp(1f), paint)
+
+            val ratio = (remainMs / 6000f).coerceIn(0f, 1f)
+            paint.color = accentColor
+            tmpRect.set(barL, barT, barL + barW * ratio, barB)
+            canvas.drawRoundRect(tmpRect, dp(1f), dp(1f), paint)
+        }
     }
 
     // ─── drawPlayerCountBanner: báo số lượng địch căn giữa trên cùng ──

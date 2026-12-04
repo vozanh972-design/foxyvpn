@@ -166,6 +166,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.fovEnabled      = stateFlow.value.fovEnabled
         hud.lineEnabled     = stateFlow.value.lineEnabled
         hud.setPlayerCount(stateFlow.value.playerCountEnabled)
+        hud.setMoco(stateFlow.value.mocoEnabled)
         hud.setVpnConnected(stateFlow.value.isConnected)
         hud.fovRadiusDp   = stateFlow.value.fovRadiusDp
         hud.smoothEnabled = true
@@ -304,6 +305,10 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         onPlayerCountChange = { checked ->
                             stateFlow.update { it.copy(playerCountEnabled = checked) }
                             espHudView?.setPlayerCount(checked)
+                        },
+                        onMocoChange = { checked ->
+                            stateFlow.update { it.copy(mocoEnabled = checked) }
+                            espHudView?.setMoco(checked)
                         },
                         widthScale      = widthScale,
                         heightScale     = heightScale,
