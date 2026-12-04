@@ -645,10 +645,46 @@ fun FoxyBottomNavBar(
 }
 
 @Composable
+fun LanguagePill(
+    currentLang: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = CutCornerShape(4.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(FoxyColors.Surface)
+            .border(1.dp, FoxyColors.Border, shape)
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Public,
+            contentDescription = "Language",
+            tint = FoxyColors.Ink,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = currentLang.uppercase(Locale.US),
+            color = FoxyColors.Ink,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            letterSpacing = 1.sp,
+        )
+    }
+}
+
+@Composable
 fun FeaturesScreen(
     boost: com.example.foxy.ui.overlay.BoostState,
     onBoostChange: (com.example.foxy.ui.overlay.BoostState) -> Unit,
     onTeleportTrigger: () -> Unit,
+    currentLang: String = "vi",
+    onLanguageToggle: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -672,22 +708,7 @@ fun FeaturesScreen(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
-            Box(
-                modifier = Modifier
-                    .clip(CutCornerShape(4.dp))
-                    .background(FoxyColors.OrangeTint)
-                    .border(1.dp, FoxyColors.Orange.copy(alpha = 0.5f), CutCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = "PIGBOY ENGINE",
-                    color = FoxyColors.Orange,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.sp,
-                )
-            }
+            LanguagePill(currentLang = currentLang, onToggle = onLanguageToggle)
         }
         Text(
             text = "changes apply in real-time to active tunnel",
@@ -714,6 +735,8 @@ fun ManageScreen(
     onSelectGame: (GameOption) -> Unit,
     isVip: Boolean,
     licenseKey: String,
+    currentLang: String = "vi",
+    onLanguageToggle: () -> Unit = {},
     onAccountClick: () -> Unit,
     onAdvancedClick: () -> Unit,
     onLogout: () -> Unit,
@@ -741,22 +764,7 @@ fun ManageScreen(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
-            Box(
-                modifier = Modifier
-                    .clip(CutCornerShape(4.dp))
-                    .background(FoxyColors.Surface)
-                    .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = if (isVip) "VIP" else "FREE",
-                    color = FoxyColors.Orange,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.sp,
-                )
-            }
+            LanguagePill(currentLang = currentLang, onToggle = onLanguageToggle)
         }
 
         // THIS DEVICE / KEY STATUS card

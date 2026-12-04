@@ -277,6 +277,12 @@ class MainActivity : ComponentActivity() {
                                                                 when (mainTab) {
                                                                     1 -> com.example.foxy.ui.home.FeaturesScreen(
                                                                         boost = boostState,
+                                                                        currentLang = currentLang,
+                                                                        onLanguageToggle = {
+                                                                            val next = if (currentLang == "vi") "en" else "vi"
+                                                                            currentLang = next
+                                                                            keyStore.setLanguage(next)
+                                                                        },
                                                                         onBoostChange = { nb ->
                                                                             boostState = nb
                                                                             com.example.foxy.engine.FreezeController.configure(
@@ -311,6 +317,12 @@ class MainActivity : ComponentActivity() {
                                                                         onSelectGame = { vm.selectGame(it) },
                                                                         isVip = isVip,
                                                                         licenseKey = currentKey,
+                                                                        currentLang = currentLang,
+                                                                        onLanguageToggle = {
+                                                                            val next = if (currentLang == "vi") "en" else "vi"
+                                                                            currentLang = next
+                                                                            keyStore.setLanguage(next)
+                                                                        },
                                                                         onAccountClick = { showAccount = true },
                                                                         onAdvancedClick = { showAdvanced = true },
                                                                         onLogout = {

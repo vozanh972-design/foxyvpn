@@ -81,80 +81,72 @@ internal fun BoostContent(
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         SectionHeader("01–04 · FREEZE PROTOCOL")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FeatureToggleCard(
-                index = "01",
-                title = "FREEZE",
-                subtitle = "Nút nổi khóa vị trí",
-                checked = boost.manualFreeze,
-                onToggle = { onChange(boost.copy(manualFreeze = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                index = "02",
-                title = "AUTO FREEZE",
-                subtitle = "Tự động đóng băng",
-                checked = boost.autoFreeze,
-                onToggle = { onChange(boost.copy(autoFreeze = it)) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FeatureToggleCard(
-                index = "03",
-                title = "AIM LAG",
-                subtitle = "Giữ vị trí khi bắn",
-                checked = boost.aimLag,
-                onToggle = { onChange(boost.copy(aimLag = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                index = "04",
-                title = "SCOPE FREEZE",
-                subtitle = "Giữ vị trí khi ngắm",
-                checked = boost.scopeFreeze,
-                onToggle = { onChange(boost.copy(scopeFreeze = it)) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        FeatureToggleCard(
+            index = "01",
+            title = "FREEZE",
+            subtitle = "Hiện nút nổi khóa vị trí",
+            checked = boost.manualFreeze,
+            onToggle = { onChange(boost.copy(manualFreeze = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "02",
+            title = "AUTO FREEZE",
+            subtitle = "Tự động đóng băng theo trạng thái",
+            checked = boost.autoFreeze,
+            onToggle = { onChange(boost.copy(autoFreeze = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "03",
+            title = "AIM LAG",
+            subtitle = "Giữ vị trí địch khi đang bắn",
+            checked = boost.aimLag,
+            onToggle = { onChange(boost.copy(aimLag = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "04",
+            title = "SCOPE FREEZE",
+            subtitle = "Giữ vị trí địch khi đang mở ngắm",
+            checked = boost.scopeFreeze,
+            onToggle = { onChange(boost.copy(scopeFreeze = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         SectionHeader("05–08 · NETWORK")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FeatureToggleCard(
-                index = "05",
-                title = "MAGNETIC",
-                subtitle = "Kéo hướng ngắm bắn/scope",
-                checked = boost.magnet,
-                onToggle = { onChange(boost.copy(magnet = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                index = "06",
-                title = "GHOST HACKER",
-                subtitle = "LOCK POS.",
-                checked = boost.ghost,
-                onToggle = { onChange(boost.copy(ghost = it)) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FeatureToggleCard(
-                index = "07",
-                title = "UNDER PLAYER",
-                subtitle = "Chui đất (nhả khi bắn)",
-                checked = boost.under,
-                onToggle = { onChange(boost.copy(under = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                index = "08",
-                title = "WALL PASS",
-                subtitle = "Xuyên tường theo hướng nhìn",
-                checked = boost.wall,
-                onToggle = { onChange(boost.copy(wall = it)) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        FeatureToggleCard(
+            index = "05",
+            title = "MAGNETIC",
+            subtitle = "Kéo hướng ngắm khi bắn hoặc mở scope",
+            checked = boost.magnet,
+            onToggle = { onChange(boost.copy(magnet = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "06",
+            title = "GHOST HACKER",
+            subtitle = "LOCK POS · Khóa tọa độ tại chỗ",
+            checked = boost.ghost,
+            onToggle = { onChange(boost.copy(ghost = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "07",
+            title = "UNDER PLAYER",
+            subtitle = "Chui đất · Tự động nhả khi bắn/ngắm",
+            checked = boost.under,
+            onToggle = { onChange(boost.copy(under = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FeatureToggleCard(
+            index = "08",
+            title = "WALL PASS",
+            subtitle = "Xuyên tường theo hướng nhìn camera",
+            checked = boost.wall,
+            onToggle = { onChange(boost.copy(wall = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         val tpStatusLabel = when (boost.teleportState) {
             1 -> "HOLDING (${boost.speed}x)"
