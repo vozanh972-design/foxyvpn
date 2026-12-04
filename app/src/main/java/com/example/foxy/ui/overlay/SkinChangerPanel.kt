@@ -1,6 +1,10 @@
 package com.example.foxy.ui.overlay
 
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,7 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foxy.ui.theme.VeilColors
+import org.json.JSONArray
 
 enum class SkinCategory(val label: String, val icon: ImageVector) {
     HEAD("HEAD", Icons.Rounded.Face),
@@ -83,51 +92,62 @@ data class SkinChangerState(
     val selectedCount: Int get() = selectedByCategory.size
 }
 
-/** Danh sách mẫu cho khung UI (sẽ nạp danh sách đầy đủ khi gắn Proxy/Data). */
-private object SkinPreviewCatalog {
-    val items: List<SkinItem> = listOf(
-        // HEAD
-        SkinItem(211000001, "Tóc Bạch Hổ", SkinCategory.HEAD, tag = "OB55"),
-        SkinItem(211000002, "Mũ Rơm Vàng", SkinCategory.HEAD),
-        SkinItem(211000003, "Tóc Quỷ Đỏ", SkinCategory.HEAD),
-        SkinItem(211000004, "Mũ Lưỡi Trai Đỏ", SkinCategory.HEAD),
-        SkinItem(211000005, "Tóc Bạc Samurai", SkinCategory.HEAD),
-        SkinItem(211000006, "Mũ Cao Bồi Đen", SkinCategory.HEAD),
-        SkinItem(211000007, "Tóc Ben 10", SkinCategory.HEAD, SkinGender.MALE, "NEW"),
-        SkinItem(211000008, "Tóc Gwen", SkinCategory.HEAD, SkinGender.FEMALE, "NEW"),
-        // FACE
-        SkinItem(212000001, "Sơn Mặt Rồng", SkinCategory.FACE),
-        SkinItem(212000002, "Vết Sẹo Chiến Binh", SkinCategory.FACE),
-        SkinItem(212000003, "Mặt Nạ Băng", SkinCategory.FACE),
-        // GLASS
-        SkinItem(213000001, "Kính Râm Đen", SkinCategory.GLASS),
-        SkinItem(213000002, "Kính Công Nghệ", SkinCategory.GLASS),
-        SkinItem(213000003, "Kính Hồng Neon", SkinCategory.GLASS),
-        // SHOES
-        SkinItem(205000001, "Giày Ben 10", SkinCategory.SHOES, SkinGender.MALE, "NEW"),
-        SkinItem(205000002, "Giày Đỏ Đen", SkinCategory.SHOES),
-        SkinItem(205000003, "Ủng Thần Tốc", SkinCategory.SHOES),
-        // MASK
-        SkinItem(214000001, "Mặt Nạ Quỷ", SkinCategory.MASK),
-        SkinItem(214000002, "Khẩu Trang Đen", SkinCategory.MASK),
-        SkinItem(214000003, "Mặt Nạ Grey Matter", SkinCategory.MASK, tag = "NEW"),
-        // SHIRT
-        SkinItem(203000001, "Áo Ben Tennyson", SkinCategory.SHIRT, SkinGender.MALE, "NEW"),
-        SkinItem(203000002, "Áo Gwen Tennyson", SkinCategory.SHIRT, SkinGender.FEMALE, "NEW"),
-        SkinItem(203000003, "Áo Cao Bồi Hiện Đại", SkinCategory.SHIRT),
-        SkinItem(203000004, "Áo Tình Yêu Vĩnh Cửu", SkinCategory.SHIRT),
-        SkinItem(203000005, "Áo Khoác Hắc Ám", SkinCategory.SHIRT, tag = "OB55"),
-        SkinItem(203000006, "Áo Sát Thủ Đỏ", SkinCategory.SHIRT),
-        SkinItem(203000007, "Áo Giáp Thiên Hà", SkinCategory.SHIRT),
-        // PANTS
-        SkinItem(204000001, "Quần Ben Tennyson", SkinCategory.PANTS, SkinGender.MALE, "NEW"),
-        SkinItem(204000002, "Quần Gwen Tennyson", SkinCategory.PANTS, SkinGender.FEMALE, "NEW"),
-        SkinItem(204000003, "Quần Bò Đen", SkinCategory.PANTS),
-        SkinItem(204000004, "Quần Thiên Thần", SkinCategory.PANTS),
-    )
+/** Đọc catalog & cache ảnh trực tiếp từ APK assets/skins/ (0ms, không cần mạng). */
+private object SkinAssetStore {
+    @Volatile
+    private var cachedCatalog: List<SkinItem>? = null
+    @Volatile
+    private var cachedMaxim: ImageBitmap? = null
+    private val iconCache = LruCache<Int, ImageBitmap>(120)
 
-    fun forCategory(cat: SkinCategory, gender: SkinGender): List<SkinItem> =
-        items.filter { it.category == cat && (it.gender == null || it.gender == gender) }
+    fun getCatalog(context: Context): List<SkinItem> {
+        cachedCatalog?.let { return it }
+        synchronized(this) {
+            cachedCatalog?.let { return it }
+            val list = ArrayList<SkinItem>(1024)
+            runCatching {
+                val jsonStr = context.assets.open("skins/catalog.json").bufferedReader().use { it.readText() }
+                val arr = JSONArray(jsonStr)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.getJSONObject(i)
+                    val cat = runCatching { SkinCategory.valueOf(obj.getString("c")) }.getOrNull() ?: continue
+                    val gender = when (obj.optString("g", "B")) {
+                        "M" -> SkinGender.MALE
+                        "F" -> SkinGender.FEMALE
+                        else -> null
+                    }
+                    list += SkinItem(
+                        id = obj.getInt("id"),
+                        name = obj.getString("n"),
+                        category = cat,
+                        gender = gender,
+                    )
+                }
+            }
+            cachedCatalog = list
+            return list
+        }
+    }
+
+    fun getMaximPreview(context: Context): ImageBitmap? {
+        cachedMaxim?.let { return it }
+        return runCatching {
+            context.assets.open("skins/maxim_male.webp").use { s ->
+                BitmapFactory.decodeStream(s)?.asImageBitmap()?.also { cachedMaxim = it }
+            }
+        }.getOrNull()
+    }
+
+    fun getIcon(context: Context, itemId: Int): ImageBitmap? {
+        iconCache.get(itemId)?.let { return it }
+        return runCatching {
+            context.assets.open("skins/icons/$itemId.webp").use { s ->
+                BitmapFactory.decodeStream(s)?.asImageBitmap()?.also { bmp ->
+                    iconCache.put(itemId, bmp)
+                }
+            }
+        }.getOrNull()
+    }
 }
 
 private val SkinCardBg = Color(0xFF141E21)
@@ -141,9 +161,13 @@ fun SkinChangerContent(
     onApplySkin: (SkinChangerState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val allItems = remember(context) { SkinAssetStore.getCatalog(context) }
+    val maximBmp = remember(context) { SkinAssetStore.getMaximPreview(context) }
+
     var page by remember(state.activeCategory, state.gender) { mutableIntStateOf(0) }
-    val filtered = remember(state.activeCategory, state.gender) {
-        SkinPreviewCatalog.forCategory(state.activeCategory, state.gender)
+    val filtered = remember(allItems, state.activeCategory, state.gender) {
+        allItems.filter { it.category == state.activeCategory && (it.gender == null || it.gender == state.gender) }
     }
     val pageSize = 6
     val totalPages = ((filtered.size + pageSize - 1) / pageSize).coerceAtLeast(1)
@@ -268,59 +292,48 @@ fun SkinChangerContent(
             }
         }
 
-        // ── Phần chính: Cột trái Preview + Cột phải Lưới chọn đồ ──
+        // ── Phần chính: Cột trái Maxim Preview + Cột phải Lưới chọn đồ ──
         Row(
             Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Cột trái: Khung Preview + trạng thái danh mục đang chọn
+            // Cột trái: Ảnh nhân vật mẫu Maxim + trạng thái danh mục đang chọn
             Column(
                 Modifier.weight(0.36f).fillMaxHeight()
                     .clip(RoundedCornerShape(14.dp))
                     .background(SkinCardBg)
                     .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
-                    .padding(10.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.size(56.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .border(1.dp, SkinAccent.copy(alpha = 0.5f), CircleShape),
+                    Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        Icons.Rounded.AccessibilityNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        tint = Color.White.copy(alpha = 0.85f),
-                    )
-                }
-
-                Column(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    SkinCategory.entries.forEach { cat ->
-                        val picked = state.selectedByCategory[cat]
-                        if (picked != null) {
-                            Text(
-                                "${cat.label}: ${picked.name}",
-                                color = VeilColors.Accent,
-                                fontSize = 9.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                    if (maximBmp != null) {
+                        Image(
+                            bitmap = maximBmp,
+                            contentDescription = "Maxim Preview",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxHeight(),
+                        )
+                    } else {
+                        Icon(
+                            Icons.Rounded.AccessibilityNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                            tint = Color.White.copy(alpha = 0.85f),
+                        )
                     }
                 }
 
+                Spacer(Modifier.height(4.dp))
                 val currentPicked = state.selectedByCategory[state.activeCategory]
                 Text(
                     "${state.activeCategory.label}: ${currentPicked?.name ?: "CHƯA CHỌN"}",
-                    color = if (currentPicked != null) Color.White else Color.White.copy(alpha = 0.65f),
-                    fontSize = 10.sp,
+                    color = if (currentPicked != null) VeilColors.Accent else Color.White.copy(alpha = 0.7f),
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -391,8 +404,10 @@ fun SkinChangerContent(
                                 val item = pageItems.getOrNull(rowIdx * 3 + colIdx)
                                 if (item != null) {
                                     val isSelected = state.selectedByCategory[state.activeCategory]?.id == item.id
+                                    val iconBmp = remember(item.id) { SkinAssetStore.getIcon(context, item.id) }
                                     SkinGridCell(
                                         item = item,
+                                        iconBmp = iconBmp,
                                         selected = isSelected,
                                         onClick = {
                                             val nextMap = state.selectedByCategory.toMutableMap()
@@ -477,6 +492,7 @@ fun SkinChangerContent(
 @Composable
 private fun SkinGridCell(
     item: SkinItem,
+    iconBmp: ImageBitmap?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -493,34 +509,34 @@ private fun SkinGridCell(
                 RoundedCornerShape(10.dp),
             )
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(6.dp),
+            .padding(5.dp),
     ) {
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.fillMaxWidth()) {
-                Icon(
-                    item.category.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp).align(Alignment.Center),
-                    tint = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
-                )
-                if (item.tag.isNotEmpty()) {
-                    Text(
-                        item.tag,
-                        color = VeilColors.Accent,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.TopEnd),
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (iconBmp != null) {
+                    Image(
+                        bitmap = iconBmp,
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(2.dp),
+                    )
+                } else {
+                    Icon(
+                        item.category.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
                     )
                 }
             }
             Text(
                 item.name,
                 color = Color.White,
-                fontSize = 9.sp,
+                fontSize = 8.5.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
