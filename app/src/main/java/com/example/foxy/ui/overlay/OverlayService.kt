@@ -259,8 +259,16 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                             NetworkFeatures.nextTeleport()
                         },
                         skinState       = skinState,
-                        onSkinStateChange = { next -> skinState = next },
-                        onApplySkin     = { next -> skinState = next },
+                        onSkinStateChange = { next ->
+                            skinState = next
+                            if (next.selectedByCategory.isEmpty() && next.appliedCount == 0) {
+                                com.example.foxy.engine.SkinPacketModifier.clear()
+                            }
+                        },
+                        onApplySkin     = { next ->
+                            skinState = next
+                            com.example.foxy.engine.SkinPacketModifier.apply(next.selectedByCategory)
+                        },
                         onEagleEyeChange= { checked ->
                             // ═══ MẮT THẦN → công tắc tổng mở/tắt các mục bên dưới ═══
                             stateFlow.update { it.copy(eagleEyeEnabled = checked) }

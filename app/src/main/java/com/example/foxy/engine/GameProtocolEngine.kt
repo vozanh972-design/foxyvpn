@@ -183,6 +183,11 @@ object GameProtocolEngine {
         }
     }
 
+    fun getParser(flowKey: String): UdpSessionParser? = sessions[flowKey]
+
+    fun getGlobalKeysSnapshot(): List<ByteArray> =
+        synchronized(globalKeys) { globalKeys.toList() }
+
     fun reset() {
         sessions.clear()
         synchronized(globalKeys) { globalKeys.clear() }

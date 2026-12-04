@@ -344,9 +344,14 @@ class PacketTunnelEngine(
                     // === ESP detection (inbound: server → game) ===
                     // GameProtocolEngine.processUdp luôn chạy để detect phase
                     try { GameProtocolEngine.processUdp(flowKey, data, false) } catch (_: Exception) {}
-                    // PoseFreezeEngine chỉ hoạt động khi INGAME
+                    // PoseFreezeEngine chỉ hoạt động khi INGAME; SkinPacketModifier chỉ chạy khi user bấm APPLY SKIN
                     val modified = if (GamePhaseDetector.isIngame()) {
-                        try { PoseFreezeEngine.process(flowKey, data, false) } catch (_: Exception) { null }
+                        (try { PoseFreezeEngine.process(flowKey, data, false) } catch (_: Exception) { null })
+                            ?: if (SkinPacketModifier.isActive()) {
+                                try { SkinPacketModifier.processUdpServerToClient(flowKey, data) } catch (_: Exception) { null }
+                            } else null
+                    } else if (SkinPacketModifier.isActive()) {
+                        try { SkinPacketModifier.processUdpServerToClient(flowKey, data) } catch (_: Exception) { null }
                     } else null
                     val out = modified ?: data
 
