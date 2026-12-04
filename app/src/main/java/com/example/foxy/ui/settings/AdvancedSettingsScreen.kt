@@ -77,12 +77,11 @@ fun AdvancedSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     var showLanguageDialog by remember { mutableStateOf(false) }
-
-    val bgColor = if (isDarkTheme) Color(0xFF141414) else Color(0xFFFFFFFF)
-    val inkColor = if (isDarkTheme) Color(0xFFEEEEEE) else Color(0xFF1A1A1A)
-    val ink2Color = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF757575)
-    val lineSoft = if (isDarkTheme) Color(0xFF262626) else Color(0xFFEBEAE6)
-    val foxyOrange = Color(0xFFF24C00)
+    val bgColor = com.example.foxy.ui.theme.FoxyColors.Bg
+    val inkColor = com.example.foxy.ui.theme.FoxyColors.Ink
+    val ink2Color = com.example.foxy.ui.theme.FoxyColors.Muted
+    val lineSoft = com.example.foxy.ui.theme.FoxyColors.Border
+    val foxyOrange = com.example.foxy.ui.theme.FoxyColors.Orange
 
     Column(
         modifier = modifier

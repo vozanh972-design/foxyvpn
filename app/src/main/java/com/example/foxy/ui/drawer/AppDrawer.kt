@@ -138,15 +138,15 @@ fun AppDrawer(
                         Image(
                             painter = painterResource(id = R.drawable.ic_foxy_logo),
                             contentDescription = "Foxy Logo",
-                            colorFilter = ColorFilter.tint(FoxyColors.Violet2),
+                            colorFilter = ColorFilter.tint(FoxyColors.Orange),
                             modifier = Modifier.size(46.dp),
                         )
                         Text(
-                            text = "Foxy",
-                            color = FoxyColors.Violet,
+                            text = "FOXY",
+                            color = FoxyColors.Ink,
                             fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.8).sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 2.sp,
                         )
                     }
 
@@ -248,12 +248,12 @@ fun AppDrawer(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFECE6FF))
+                            .clip(androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                            .background(FoxyColors.SurfaceElevated)
                             .clickable { activePanel = DrawerPanel.None },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("✕", color = FoxyColors.Violet, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("✕", color = FoxyColors.Orange, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 

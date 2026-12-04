@@ -281,36 +281,48 @@ private fun TopBar(state: GameOverlayState, onCollapse: () -> Unit, onDismiss: (
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             Row(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.08f))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                Modifier
+                    .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp))
+                    .background(Color(0xFF121216))
+                    .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val dotColor = if (state.isConnected) VeilColors.Accent else Color(0xFFE67E22)
-                Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                val dotColor = if (state.isConnected) VeilColors.Accent else Color(0xFF7E7E8C)
+                Box(Modifier.size(7.dp).background(dotColor))
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(if (state.isConnected) "Đã kết nối" else "Chưa kết nối")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Black)) {
+                            append(if (state.isConnected) "ONLINE" else "OFFLINE")
                         }
-                        append(" · " + state.serverName)
+                        append(" · " + state.serverName.uppercase(Locale.US))
                     },
-                    color = Color.White,
-                    fontSize = 13.sp,
+                    color = Color(0xFFF4F4F6),
+                    fontSize = 11.sp,
+                    letterSpacing = 0.8.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onCollapse),
+                Modifier.size(36.dp)
+                    .clip(androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                    .background(Color(0xFF121216))
+                    .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                    .clickable(role = Role.Button, onClick = onCollapse),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Remove, "Thu gọn thành chip", Modifier.size(20.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.Remove, "Thu gọn thành chip", Modifier.size(18.dp), tint = Color(0xFFF4F4F6)) }
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(role = Role.Button, onClick = onDismiss),
+                Modifier.size(36.dp)
+                    .clip(androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                    .background(Color(0xFF121216))
+                    .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                    .clickable(role = Role.Button, onClick = onDismiss),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Close, "Tắt menu", Modifier.size(20.dp), tint = Color.White) }
+            ) { Icon(Icons.Rounded.Close, "Tắt menu", Modifier.size(18.dp), tint = VeilColors.Accent) }
         }
     }
 }
@@ -406,7 +418,10 @@ private fun LanguageCard(label: String, onClick: () -> Unit, modifier: Modifier 
 @Composable
 private fun ServerCard(state: GameOverlayState, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg)
+        Modifier.fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
+            .background(Color(0xFF121216))
+            .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -444,28 +459,37 @@ private fun EagleEyeContent(
 ) {
     val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled)
     val view = LocalView.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val masterShape = androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
+    val boxShape = androidx.compose.foundation.shape.CutCornerShape(8.dp)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(CardBg)
+            Modifier.fillMaxWidth().height(50.dp)
+                .clip(masterShape)
+                .background(if (enabled) Color(0xFF1A120D) else Color(0xFF121216))
+                .border(1.dp, if (enabled) VeilColors.Accent else Color(0xFF26262F), masterShape)
                 .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("Mắt thần", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(if (enabled) "Đang mở các chức năng bên dưới" else "Bật để sử dụng các mục bên dưới", color = Soft, fontSize = 11.sp)
+                Text("00 · MẮT THẦN (ESP)", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                Text(if (enabled) "Đang mở các chức năng bên dưới" else "Bật để sử dụng các mục bên dưới", color = Color(0xFF7E7E8C), fontSize = 10.sp)
             }
             Box(
-                Modifier.size(40.dp, 22.dp).clip(RoundedCornerShape(11.dp))
-                    .background(if (enabled) VeilColors.Accent else Color.White.copy(alpha = 0.18f)).padding(2.5.dp),
+                Modifier.size(34.dp, 18.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (enabled) VeilColors.Accent else Color(0xFF1E1E26))
+                    .border(1.dp, if (enabled) VeilColors.Accent else Color(0xFF32323D), RoundedCornerShape(2.dp))
+                    .padding(2.dp),
                 contentAlignment = if (enabled) Alignment.CenterEnd else Alignment.CenterStart,
-            ) { Box(Modifier.size(17.dp).background(Color.White, CircleShape)) }
+            ) {
+                Box(Modifier.size(14.dp).background(if (enabled) Color(0xFF0B0B0D) else Color(0xFF6B6B78), RoundedCornerShape(1.dp)))
+            }
         }
         Column(
-            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                .background(if (anyActive) Color.Black.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.04f))
-                .border(1.dp, Color.White.copy(alpha = if (anyActive) 0.10f else 0.04f), RoundedCornerShape(18.dp))
+            Modifier.weight(1f).fillMaxWidth().clip(boxShape)
+                .background(Color(0xFF0B0B0D).copy(alpha = 0.78f))
+                .border(1.dp, if (anyActive) VeilColors.Accent.copy(alpha = 0.35f) else Color(0xFF26262F), boxShape)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
@@ -477,45 +501,53 @@ private fun EagleEyeContent(
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             EagleEyeOptionRow(
-                title = "Khoảng cách",
+                index = "01",
+                title = "KHOẢNG CÁCH",
                 subtitle = "Hiện khoảng cách [ID] Xm và thanh máu",
                 checked = distanceEnabled,
                 onToggle = onDistanceToggle,
             )
             EagleEyeOptionRow(
-                title = "Báo Player",
+                index = "02",
+                title = "BÁO PLAYER",
                 subtitle = "Hiện số lượng địch căn giữa phía trên",
                 checked = playerCountEnabled,
                 onToggle = onPlayerCountToggle,
             )
             EagleEyeOptionRow(
-                title = "Khung nổi bật (Box)",
+                index = "03",
+                title = "KHUNG BOX",
                 subtitle = "Hiện khung hộp phát sáng quanh mục tiêu",
                 checked = boxEnabled,
                 onToggle = onBoxToggle,
             )
             EagleEyeOptionRow(
-                title = "Radar",
+                index = "04",
+                title = "RADAR",
                 subtitle = "Gom chấm tròn mục tiêu vào vòng radar",
                 checked = radarEnabled,
                 onToggle = onRadarToggle,
             )
             EagleEyeOptionRow(
-                title = "Radar V2",
-                subtitle = "Mũi tên + mét quanh vòng tâm FOV (nhìn 360°)",
+                index = "05",
+                title = "RADAR V2",
+                subtitle = "Mũi tên + mét quanh vòng tâm FOV (360°)",
                 checked = radarV2Enabled,
                 onToggle = onRadarV2Toggle,
             )
             EagleEyeOptionRow(
-                title = "Vòng tâm",
+                index = "06",
+                title = "VÒNG TÂM FOV",
                 subtitle = "Vòng tròn căn giữa màn hình",
                 checked = fovEnabled,
                 onToggle = onFovToggle,
             )
             if (fovEnabled) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(CardBg)
+                    Modifier.fillMaxWidth()
+                        .clip(androidx.compose.foundation.shape.CutCornerShape(6.dp))
+                        .background(Color(0xFF121216))
+                        .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(6.dp))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Row(
@@ -523,8 +555,8 @@ private fun EagleEyeContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Kích thước vòng tâm", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("${fovRadiusDp.roundToInt()} dp", color = VeilColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("KÍCH THƯỚC VÒNG TÂM", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("${fovRadiusDp.roundToInt()} dp", color = VeilColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Black)
                     }
                     Slider(
                         value = fovRadiusDp,
@@ -533,7 +565,7 @@ private fun EagleEyeContent(
                         colors = SliderDefaults.colors(
                             thumbColor = VeilColors.Accent,
                             activeTrackColor = VeilColors.Accent,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                            inactiveTrackColor = Color(0xFF26262F),
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -547,7 +579,8 @@ private fun EagleEyeContent(
                 }
             }
             EagleEyeOptionRow(
-                title = "Đường chỉ (Line)",
+                index = "07",
+                title = "ĐƯỜNG CHỈ (LINE)",
                 subtitle = "Kẻ đường nối tới mục tiêu",
                 checked = lineEnabled,
                 onToggle = onLineToggle,
@@ -558,28 +591,45 @@ private fun EagleEyeContent(
 
 @Composable
 private fun EagleEyeOptionRow(
+    index: String,
     title: String,
     subtitle: String,
     checked: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
+    val rowShape = androidx.compose.foundation.shape.CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp))
-            .background(CardBg)
+        Modifier.fillMaxWidth().heightIn(min = 46.dp)
+            .clip(rowShape)
+            .background(if (checked) Color(0xFF1A120D) else Color(0xFF121216))
+            .border(1.dp, if (checked) VeilColors.Accent.copy(alpha = 0.85f) else Color(0xFF26262F), rowShape)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
-            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = Soft, fontSize = 11.sp)
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    index,
+                    color = if (checked) VeilColors.Accent else Color(0xFF6B6B78),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+                Text(title, color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp)
+            }
+            Text(subtitle, color = Color(0xFF7E7E8C), fontSize = 10.sp)
         }
         Box(
-            Modifier.size(40.dp, 22.dp).clip(RoundedCornerShape(11.dp))
-                .background(if (checked) VeilColors.Accent else Color.White.copy(alpha = 0.18f)).padding(2.5.dp),
+            Modifier.size(34.dp, 18.dp).clip(RoundedCornerShape(2.dp))
+                .background(if (checked) VeilColors.Accent else Color(0xFF1E1E26))
+                .border(1.dp, if (checked) VeilColors.Accent else Color(0xFF32323D), RoundedCornerShape(2.dp))
+                .padding(2.dp),
             contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.size(17.dp).background(Color.White, CircleShape)) }
+        ) {
+            Box(Modifier.size(14.dp).background(if (checked) Color(0xFF0B0B0D) else Color(0xFF6B6B78), RoundedCornerShape(1.dp)))
+        }
     }
 }
 
@@ -634,8 +684,9 @@ private fun SizeSliderCard(
     val pct = (value * 100f).roundToInt()
     Column(
         modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(CardBg)
+            .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
+            .background(Color(0xFF121216))
+            .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -668,7 +719,11 @@ private fun SizeSliderCard(
 private fun StatsCard(state: GameOverlayState, modifier: Modifier = Modifier) {
     fun mbps(v: Float) = String.format(Locale.forLanguageTag("vi"), "%.1f Mb/s", v)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CardBg).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier.fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
+            .background(Color(0xFF121216))
+            .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         StatRow("Còn lại", state.expiryLabel)
@@ -692,9 +747,10 @@ private fun DisconnectButton(isConnected: Boolean, onClick: () -> Unit) {
     val borderStroke = if (isConnected) Color.White.copy(alpha = 0.22f) else Color.Transparent
 
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().height(48.dp)
+            .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp))
             .background(bg)
-            .border(1.5.dp, borderStroke, RoundedCornerShape(16.dp))
+            .border(1.5.dp, borderStroke, androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp))
             .clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

@@ -82,11 +82,11 @@ fun FeedbackScreen(
     var shareDebugInfo by remember { mutableStateOf(true) }
 
     val isVi = currentLanguage == "vi"
-    val bgColor = if (isDarkTheme) Color(0xFF141414) else Color(0xFFFFFFFF)
-    val inkColor = if (isDarkTheme) Color(0xFFEEEEEE) else Color(0xFF1A1A1A)
-    val ink2Color = if (isDarkTheme) Color(0xFFA0A0A0) else Color(0xFF555555)
-    val footerBg = if (isDarkTheme) Color(0xFF1E1E1E) else Color(0xFFFFFFFF)
-    val brandBlue = Color(0xFF0053D0)
+    val bgColor = com.example.foxy.ui.theme.FoxyColors.Bg
+    val inkColor = com.example.foxy.ui.theme.FoxyColors.Ink
+    val ink2Color = com.example.foxy.ui.theme.FoxyColors.Muted
+    val footerBg = com.example.foxy.ui.theme.FoxyColors.Surface
+    val brandBlue = com.example.foxy.ui.theme.FoxyColors.Orange
 
     // Nội dung text theo ngôn ngữ
     val titleText = if (isVi) "Gửi phản hồi" else "Submit Feedback"

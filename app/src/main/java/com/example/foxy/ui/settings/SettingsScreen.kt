@@ -2,6 +2,7 @@ package com.example.foxy.ui.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.foxy.R
 import com.example.foxy.ui.home.GameOption
+import com.example.foxy.ui.theme.FoxyColors
 
-private val FoxyOrange = Color(0xFFF24C00)
-private val WarpBlue = Color(0xFF0052CC)
+private val FoxyOrange = FoxyColors.Orange
+private val WarpBlue = FoxyColors.OrangeTint
 
 private val BackArrowIcon: ImageVector by lazy {
     ImageVector.Builder(
@@ -92,10 +94,10 @@ fun SettingsScreen(
     isDarkTheme: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val bgColor = if (isDarkTheme) Color(0xFF141414) else Color(0xFFFFFFFF)
-    val inkColor = if (isDarkTheme) Color(0xFFEEEEEE) else Color(0xFF1A1A1A)
-    val ink2Color = if (isDarkTheme) Color(0xFF9E9E9E) else Color(0xFF757575)
-    val lineSoft = if (isDarkTheme) Color(0xFF262626) else Color(0xFFEBEAE6)
+    val bgColor = FoxyColors.Bg
+    val inkColor = FoxyColors.Ink
+    val ink2Color = FoxyColors.Muted
+    val lineSoft = FoxyColors.Border
 
     Column(
         modifier = modifier
@@ -201,22 +203,28 @@ fun SettingsScreen(
                     .background(lineSoft),
             )
 
-            // Promo Banner (phong cách WARP+ phẳng không bo góc chuẩn XML gốc 1.1.1.1)
+            // Promo Banner — Foxy Orange HUD style
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 16.dp)
-                    .clip(RoundedCornerShape(0.dp))
-                    .background(WarpBlue)
+                    .clip(androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp))
+                    .background(FoxyColors.OrangeTint)
+                    .border(
+                        1.dp,
+                        FoxyColors.Orange,
+                        androidx.compose.foundation.shape.CutCornerShape(topStart = 10.dp, bottomEnd = 10.dp),
+                    )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isVip) "Foxy VIP Activated" else "Foxy Free Activated",
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = if (isVip) "FOXY VIP ACTIVATED" else "FOXY FREE ACTIVATED",
+                        color = FoxyColors.Orange,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.2.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                     Text(
@@ -225,7 +233,7 @@ fun SettingsScreen(
                         } else {
                             "Đã kích hoạt gói đường truyền miễn phí."
                         },
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = FoxyColors.Ink.copy(alpha = 0.85f),
                         fontSize = 12.sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.padding(top = 4.dp),

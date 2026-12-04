@@ -35,12 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.foxy.ui.home.HomeTab
+import com.example.foxy.ui.theme.FoxyColors
 
-private val BgColor = Color(0xFFFFFFFF)
-private val Ink = Color(0xFF1A1A1A)
-private val Ink2 = Color(0xFF757575)
-private val LineSoft = Color(0xFFEBEAE6)
-private val DangerRed = Color(0xFFD93025)
+private val BgColor = FoxyColors.Bg
+private val Ink = FoxyColors.Ink
+private val Ink2 = FoxyColors.Muted
+private val LineSoft = FoxyColors.Border
+private val DangerRed = FoxyColors.Danger
 
 private val BackArrowIcon: ImageVector by lazy {
     ImageVector.Builder(
