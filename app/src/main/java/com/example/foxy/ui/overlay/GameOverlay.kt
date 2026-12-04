@@ -111,7 +111,7 @@ data class GameOverlayState(
 
 enum class OverlayTab(val icon: ImageVector, val label: String) {
     Home(Icons.Rounded.Home, "Trang chủ"),
-    Boost(Icons.Rounded.Bolt, "Tăng tốc"),
+    Boost(Icons.Rounded.Bolt, "Skin"),
     EagleEye(Icons.Rounded.Visibility, "Mắt thần"),
     Settings(Icons.Rounded.Settings, "Cài đặt"),
 }
@@ -136,6 +136,9 @@ fun GameOverlay(
     boost: BoostState = BoostState(),
     onBoostChange: (BoostState) -> Unit = {},
     onTeleportTrigger: () -> Unit = {},
+    skinState: SkinChangerState = SkinChangerState(),
+    onSkinStateChange: (SkinChangerState) -> Unit = {},
+    onApplySkin: (SkinChangerState) -> Unit = {},
     onEagleEyeChange: (Boolean) -> Unit = {},
     onDistanceChange: (Boolean) -> Unit = {},
     onBoxChange: (Boolean) -> Unit = {},
@@ -180,7 +183,7 @@ fun GameOverlay(
                 val content = Modifier.weight(1f).fillMaxWidth()
                 when (tab) {
                     OverlayTab.Home -> HomeContent(state, onDisconnect, onPriorityChange, onServerClick, onLanguageClick, content)
-                    OverlayTab.Boost -> BoostContent(boost, onBoostChange, onTeleportTrigger, content)
+                    OverlayTab.Boost -> SkinChangerContent(skinState, onSkinStateChange, onApplySkin, content)
                     OverlayTab.EagleEye -> EagleEyeContent(
                         enabled = state.eagleEyeEnabled,
                         distanceEnabled = state.distanceEnabled,

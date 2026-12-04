@@ -74,6 +74,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private var heightScale by mutableFloatStateOf(1.18f)
     private var tab         by mutableStateOf(OverlayTab.Home)
     private var boost       by mutableStateOf(BoostState())
+    private var skinState   by mutableStateOf(SkinChangerState())
     private var overlayAlpha by mutableFloatStateOf(1.0f)
 
     private var chipX = 0; private var chipY = 0
@@ -257,6 +258,9 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         onTeleportTrigger = {
                             NetworkFeatures.nextTeleport()
                         },
+                        skinState       = skinState,
+                        onSkinStateChange = { next -> skinState = next },
+                        onApplySkin     = { next -> skinState = next },
                         onEagleEyeChange= { checked ->
                             // ═══ MẮT THẦN → công tắc tổng mở/tắt các mục bên dưới ═══
                             stateFlow.update { it.copy(eagleEyeEnabled = checked) }
