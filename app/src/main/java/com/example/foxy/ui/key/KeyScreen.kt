@@ -118,89 +118,7 @@ fun KeyScreen(
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        // Top tactical notice banner + orange dashed hazard line (matching PHANTOM top bar)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF14110E)),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(FoxyColors.Orange),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "!",
-                        color = FoxyColors.Bg,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black,
-                    )
-                }
-                Text(
-                    text = "foxy tactical vpn · 5h free key per activation",
-                    color = FoxyColors.OrangeBright,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.4.sp,
-                )
-            }
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp),
-            ) {
-                val dashW = 14.dp.toPx()
-                val gapW = 10.dp.toPx()
-                var x = 0f
-                while (x < size.width) {
-                    drawLine(
-                        color = FoxyColors.Orange.copy(alpha = 0.7f),
-                        start = Offset(x, size.height / 2f),
-                        end = Offset((x + dashW).coerceAtMost(size.width), size.height / 2f),
-                        strokeWidth = size.height,
-                    )
-                    x += dashW + gapW
-                }
-            }
-        }
-
-        // Top-right badge (VN / FREE KEY)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(CutCornerShape(4.dp))
-                    .background(FoxyColors.Surface)
-                    .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
-                    .clickable { openUrl(ResilientLicenseClient.GET_KEY_URL) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = "GET FREE KEY",
-                    color = FoxyColors.Orange,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.sp,
-                )
-            }
-        }
-
-        Spacer(Modifier.weight(0.9f))
+        Spacer(Modifier.weight(1.0f))
 
         // Center Brand Hero: Foxy Emblem + FOXY + Tagline
         Box(
@@ -209,11 +127,11 @@ fun KeyScreen(
                 .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.size(210.dp)) {
+            Canvas(modifier = Modifier.size(250.dp)) {
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            FoxyColors.Orange.copy(alpha = 0.16f),
+                            FoxyColors.Orange.copy(alpha = 0.18f),
                             Color.Transparent,
                         ),
                     ),
@@ -223,25 +141,26 @@ fun KeyScreen(
                 Image(
                     painter = painterResource(R.drawable.ic_foxy_mark),
                     contentDescription = "Foxy Logo",
-                    modifier = Modifier.size(88.dp),
+                    modifier = Modifier.size(118.dp),
                     contentScale = ContentScale.Fit,
                     colorFilter = ColorFilter.tint(FoxyColors.Orange),
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = "FOXY",
                     color = FoxyColors.Ink,
-                    fontSize = 38.sp,
+                    fontSize = 44.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 6.sp,
+                    letterSpacing = 7.sp,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "NO ACCOUNT. NO PASSWORD. JUST YOUR KEY.",
                     color = FoxyColors.Muted,
-                    fontSize = 11.sp,
+                    fontSize = 9.5.sp,
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.4.sp,
+                    letterSpacing = 1.sp,
+                    maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -406,30 +325,6 @@ fun KeyScreen(
                     fontFamily = FontFamily.Monospace,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.clickable { openUrl(ResilientLicenseClient.GET_KEY_URL) },
-                )
-                Text(
-                    text = "  ·  ",
-                    color = FoxyColors.Muted,
-                    fontSize = 12.sp,
-                )
-                Text(
-                    text = "telegram",
-                    color = FoxyColors.Ink.copy(alpha = 0.8f),
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.clickable { openUrl("https://t.me") },
-                )
-                Text(
-                    text = "  ·  ",
-                    color = FoxyColors.Muted,
-                    fontSize = 12.sp,
-                )
-                Text(
-                    text = "zalo",
-                    color = FoxyColors.Ink.copy(alpha = 0.8f),
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.clickable { openUrl("https://zalo.me") },
                 )
             }
 
