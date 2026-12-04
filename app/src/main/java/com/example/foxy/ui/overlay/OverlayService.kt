@@ -67,6 +67,8 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private lateinit var windowManager: WindowManager
     private var overlayView: FrameLayout? = null
     private var espHudView:  EspHudView?  = null    // ← NEW: ESP overlay
+    private var freezeButton: android.widget.TextView? = null
+    private var freezeLp: WindowManager.LayoutParams? = null
 
     private var expanded    by mutableStateOf(false)
     private var panelScale  by mutableFloatStateOf(PANEL_SCALE)
@@ -74,7 +76,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
     private var heightScale by mutableFloatStateOf(1.18f)
     private var tab         by mutableStateOf(OverlayTab.Home)
     private var boost       by mutableStateOf(BoostState())
-    private var skinState   by mutableStateOf(SkinChangerState())
     private var overlayAlpha by mutableFloatStateOf(1.0f)
 
     private var chipX = 0; private var chipY = 0
@@ -167,7 +168,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
         hud.fovEnabled      = stateFlow.value.fovEnabled
         hud.lineEnabled     = stateFlow.value.lineEnabled
         hud.setPlayerCount(stateFlow.value.playerCountEnabled)
-        hud.setMoco(stateFlow.value.mocoEnabled)
         hud.setVpnConnected(stateFlow.value.isConnected)
         hud.fovRadiusDp   = stateFlow.value.fovRadiusDp
         hud.smoothEnabled = true
@@ -233,15 +233,14 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         boost           = boost,
                         onBoostChange   = { newBoost ->
                             boost = newBoost
-                            val anyFreeze = newBoost.manualFreeze || newBoost.autoFreeze ||
-                                newBoost.aimLag || newBoost.scopeFreeze
                             FreezeController.configure(
-                                available = anyFreeze,
-                                manual = newBoost.manualFreeze,
-                                auto = newBoost.autoFreeze,
-                                aim = newBoost.aimLag,
-                                scope = newBoost.scopeFreeze,
+                                manualAvailable = newBoost.manualFreeze,
+                                manualFreeze = FreezeController.manualFreeze && newBoost.manualFreeze,
+                                autoFreeze = newBoost.autoFreeze,
+                                aimLag = newBoost.aimLag,
+                                scopeFreeze = newBoost.scopeFreeze,
                             )
+                            updateFreezeButton(newBoost.manualFreeze)
                             NetworkFeatures.configure(
                                 magnet = newBoost.magnet,
                                 ghost = newBoost.ghost,
@@ -257,17 +256,7 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         },
                         onTeleportTrigger = {
                             NetworkFeatures.nextTeleport()
-                        },
-                        skinState       = skinState,
-                        onSkinStateChange = { next ->
-                            skinState = next
-                            if (next.selectedByCategory.isEmpty() && next.appliedCount == 0) {
-                                com.example.foxy.engine.SkinPacketModifier.clear()
-                            }
-                        },
-                        onApplySkin     = { next ->
-                            skinState = next
-                            com.example.foxy.engine.SkinPacketModifier.apply(next.selectedByCategory)
+                            boost = boost.copy(teleportState = NetworkFeatures.teleportState())
                         },
                         onEagleEyeChange= { checked ->
                             // ═══ MẮT THẦN → công tắc tổng mở/tắt các mục bên dưới ═══
@@ -317,10 +306,6 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
                         onPlayerCountChange = { checked ->
                             stateFlow.update { it.copy(playerCountEnabled = checked) }
                             espHudView?.setPlayerCount(checked)
-                        },
-                        onMocoChange = { checked ->
-                            stateFlow.update { it.copy(mocoEnabled = checked) }
-                            espHudView?.setMoco(checked)
                         },
                         widthScale      = widthScale,
                         heightScale     = heightScale,
@@ -432,13 +417,104 @@ class OverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner, ViewM
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun updateFreezeButton(show: Boolean) {
+        if (!::windowManager.isInitialized) return
+        if (!show) {
+            freezeButton?.let { runCatching { windowManager.removeView(it) } }
+            freezeButton = null
+            freezeLp = null
+            return
+        }
+        if (freezeButton != null) {
+            paintFreezeButton()
+            return
+        }
+        val d = resources.displayMetrics.density
+        val prefs = getSharedPreferences("foxy_overlay_prefs", Context.MODE_PRIVATE)
+        val lp = WindowManager.LayoutParams(
+            (80 * d).toInt(),
+            (64 * d).toInt(),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = prefs.getInt("freeze_x", (12 * d).toInt())
+            y = prefs.getInt("freeze_y", (100 * d).toInt())
+        }
+        val btn = android.widget.TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 11f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(android.graphics.Color.WHITE)
+            setOnClickListener {
+                FreezeController.applyManualFreeze(!FreezeController.manualFreeze)
+                paintFreezeButton()
+            }
+            var downRawX = 0f
+            var downRawY = 0f
+            var startX = 0
+            var startY = 0
+            var moved = false
+            val slop = ViewConfiguration.get(context).scaledTouchSlop
+            setOnTouchListener { v, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downRawX = ev.rawX; downRawY = ev.rawY
+                        startX = lp.x; startY = lp.y
+                        moved = false
+                        v.alpha = 0.85f
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = ev.rawX - downRawX
+                        val dy = ev.rawY - downRawY
+                        if (moved || hypot(dx.toDouble(), dy.toDouble()) > slop) {
+                            moved = true
+                            lp.x = startX + dx.toInt()
+                            lp.y = startY + dy.toInt()
+                            runCatching { windowManager.updateViewLayout(v, lp) }
+                        }
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.alpha = 1f
+                        if (ev.actionMasked == MotionEvent.ACTION_UP && !moved) {
+                            v.performClick()
+                        }
+                        prefs.edit().putInt("freeze_x", lp.x).putInt("freeze_y", lp.y).apply()
+                    }
+                }
+                true
+            }
+        }
+        freezeButton = btn
+        freezeLp = lp
+        paintFreezeButton()
+        runCatching { windowManager.addView(btn, lp) }
+    }
+
+    private fun paintFreezeButton() {
+        val btn = freezeButton ?: return
+        val on = FreezeController.manualFreeze
+        btn.text = if (on) "FREEZE\nON" else "FREEZE\nOFF"
+        val bg = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 16f * resources.displayMetrics.density
+            setColor(if (on) 0xD9EF4444.toInt() else 0xC8141E22.toInt())
+            setStroke(
+                (1.5f * resources.displayMetrics.density).toInt(),
+                if (on) 0xFFFFB4B4.toInt() else 0x66FFFFFF,
+            )
+        }
+        btn.background = bg
+    }
+
     override fun onDestroy() {
         runCatching { unregisterReceiver(vpnStateReceiver) }
         if (::windowManager.isInitialized) {
             espHudView?.let   { runCatching { windowManager.removeView(it) } }
             overlayView?.let  { runCatching { windowManager.removeView(it) } }
+            freezeButton?.let { runCatching { windowManager.removeView(it) } }
         }
-        espHudView = null; overlayView = null
+        espHudView = null; overlayView = null; freezeButton = null; freezeLp = null
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         store.clear()
         super.onDestroy()

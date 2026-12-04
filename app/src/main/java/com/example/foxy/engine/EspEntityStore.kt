@@ -245,6 +245,8 @@ object EspEntityStore {
 
     fun localEntityId(): Int                    = localPlayer?.id ?: -1
 
+    fun getDirection(): FloatArray = direction.let { floatArrayOf(it.x, it.y, it.z) }
+
     // ─── Snapshot cho rendering ───────────────────────────────
     // Copy y chang tu FULL_LOGIC: loc dead entities, 15s TTL
     fun snapshot(): Snapshot {

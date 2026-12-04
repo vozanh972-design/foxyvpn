@@ -104,14 +104,13 @@ data class GameOverlayState(
     val fovRadiusDp: Float = 60f,
     val lineEnabled: Boolean = false,
     val playerCountEnabled: Boolean = false,
-    val mocoEnabled: Boolean = false,
     val languageLabel: String = "Tiếng Việt",
     val isConnected: Boolean = true,
 )
 
 enum class OverlayTab(val icon: ImageVector, val label: String) {
     Home(Icons.Rounded.Home, "Trang chủ"),
-    Boost(Icons.Rounded.Bolt, "Skin"),
+    Boost(Icons.Rounded.Bolt, "Tăng tốc"),
     EagleEye(Icons.Rounded.Visibility, "Mắt thần"),
     Settings(Icons.Rounded.Settings, "Cài đặt"),
 }
@@ -136,9 +135,6 @@ fun GameOverlay(
     boost: BoostState = BoostState(),
     onBoostChange: (BoostState) -> Unit = {},
     onTeleportTrigger: () -> Unit = {},
-    skinState: SkinChangerState = SkinChangerState(),
-    onSkinStateChange: (SkinChangerState) -> Unit = {},
-    onApplySkin: (SkinChangerState) -> Unit = {},
     onEagleEyeChange: (Boolean) -> Unit = {},
     onDistanceChange: (Boolean) -> Unit = {},
     onBoxChange: (Boolean) -> Unit = {},
@@ -148,7 +144,6 @@ fun GameOverlay(
     onFovRadiusChange: (Float) -> Unit = {},
     onLineChange: (Boolean) -> Unit = {},
     onPlayerCountChange: (Boolean) -> Unit = {},
-    onMocoChange: (Boolean) -> Unit = {},
     widthScale: Float = 0.75f,
     heightScale: Float = 1.18f,
     onSizeChange: (Float, Float) -> Unit = { _, _ -> },
@@ -183,7 +178,7 @@ fun GameOverlay(
                 val content = Modifier.weight(1f).fillMaxWidth()
                 when (tab) {
                     OverlayTab.Home -> HomeContent(state, onDisconnect, onPriorityChange, onServerClick, onLanguageClick, content)
-                    OverlayTab.Boost -> SkinChangerContent(skinState, onSkinStateChange, onApplySkin, content)
+                    OverlayTab.Boost -> BoostContent(boost, onBoostChange, onTeleportTrigger, content)
                     OverlayTab.EagleEye -> EagleEyeContent(
                         enabled = state.eagleEyeEnabled,
                         distanceEnabled = state.distanceEnabled,
@@ -194,7 +189,6 @@ fun GameOverlay(
                         fovRadiusDp = state.fovRadiusDp,
                         lineEnabled = state.lineEnabled,
                         playerCountEnabled = state.playerCountEnabled,
-                        mocoEnabled = state.mocoEnabled,
                         onToggle = onEagleEyeChange,
                         onDistanceToggle = onDistanceChange,
                         onBoxToggle = onBoxChange,
@@ -204,7 +198,6 @@ fun GameOverlay(
                         onFovRadiusChange = onFovRadiusChange,
                         onLineToggle = onLineChange,
                         onPlayerCountToggle = onPlayerCountChange,
-                        onMocoToggle = onMocoChange,
                         modifier = content,
                     )
                     OverlayTab.Settings -> SettingsContent(widthScale, heightScale, onSizeChange, content)
@@ -433,7 +426,6 @@ private fun EagleEyeContent(
     fovRadiusDp: Float,
     lineEnabled: Boolean,
     playerCountEnabled: Boolean,
-    mocoEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onDistanceToggle: (Boolean) -> Unit,
     onBoxToggle: (Boolean) -> Unit,
@@ -443,10 +435,9 @@ private fun EagleEyeContent(
     onFovRadiusChange: (Float) -> Unit,
     onLineToggle: (Boolean) -> Unit,
     onPlayerCountToggle: (Boolean) -> Unit,
-    onMocoToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled || mocoEnabled)
+    val anyActive = enabled && (distanceEnabled || boxEnabled || radarEnabled || radarV2Enabled || fovEnabled || lineEnabled || playerCountEnabled)
     val view = LocalView.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -491,12 +482,6 @@ private fun EagleEyeContent(
                 subtitle = "Hiện số lượng địch căn giữa phía trên",
                 checked = playerCountEnabled,
                 onToggle = onPlayerCountToggle,
-            )
-            EagleEyeOptionRow(
-                title = "Moco Đánh Dấu",
-                subtitle = "Hiện mắt Moco trên đầu địch & đếm giờ khi bắn trúng",
-                checked = mocoEnabled,
-                onToggle = onMocoToggle,
             )
             EagleEyeOptionRow(
                 title = "Khung nổi bật (Box)",

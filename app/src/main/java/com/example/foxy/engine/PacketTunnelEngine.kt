@@ -39,6 +39,7 @@ class PacketTunnelEngine(
     private val scheduler  = Executors.newSingleThreadScheduledExecutor()
     private val udpFlows   = ConcurrentHashMap<String, UdpFlowState>()
     private val tcpFlows   = ConcurrentHashMap<String, TcpFlowState>()
+    private val replayQueue = ReplayQueue()
     private val tunLock    = Any()
     @Volatile private var lastClean = 0L
 
@@ -71,6 +72,7 @@ class PacketTunnelEngine(
 
     fun stop() {
         running.set(false)
+        replayQueue.clear()
         workers.shutdownNow()
         scheduler.shutdownNow()
         udpFlows.values.forEach { runCatching { it.socket?.close() } }
@@ -295,13 +297,9 @@ class PacketTunnelEngine(
 
         val currentUdp = aimModified ?: udpData
 
-        val modified = if (!isDns) {
-            try { PoseFreezeEngine.process(flowKey, currentUdp, true) } catch (_: Exception) { null }
-        } else null
-
         // Lấy hoặc tạo UDP flow
         val flow = udpFlows.getOrPut(flowKey) {
-            UdpFlowState().also { f ->
+            UdpFlowState(flowKey, dstIp, dstPort).also { f ->
                 try {
                     val sock = DatagramSocket()
                     vpn.protect(sock)   // Bypass VPN loop!
@@ -316,13 +314,101 @@ class PacketTunnelEngine(
         }
         flow.lastUsed = System.currentTimeMillis()
 
+        if (!isDns) {
+            if (GameProtocolEngine.isGamePacket(flowKey, currentUdp)) {
+                flow.gameEndpoint = true
+            }
+            startReplay()
+            if (flow.gameEndpoint && currentUdp.size >= 40) {
+                val held = replayQueue.hold(
+                    currentUdp,
+                    flow,
+                    System.currentTimeMillis(),
+                    NetworkFeatures.teleportState(),
+                    NetworkFeatures.teleportGeneration(),
+                )
+                if (held) {
+                    flow.lastUsed = System.currentTimeMillis()
+                    return
+                }
+            }
+        }
+
         // Forward đến real server
         try {
-            val pkt = modified ?: currentUdp
-            flow.socket?.send(DatagramPacket(pkt, pkt.size, InetAddress.getByName(dstIp), dstPort))
+            val pkt = if (!isDns && flow.gameEndpoint) {
+                try { PoseFreezeEngine.observeUplink(flowKey, currentUdp, true) } catch (_: Exception) { currentUdp }
+            } else {
+                currentUdp
+            }
+            flow.send(pkt)
         } catch (e: Exception) {
             Log.w(TAG, "UDP send failed: $e")
             udpFlows.remove(flowKey)?.socket?.close()
+        }
+    }
+
+    private fun startReplay() {
+        val gen = NetworkFeatures.teleportGeneration()
+        val list = replayQueue.start(NetworkFeatures.teleportState(), gen) ?: return
+        if (list.isEmpty()) {
+            NetworkFeatures.finishTeleport(gen)
+            return
+        }
+        val speed = NetworkFeatures.options().speed
+        try {
+            workers.submit {
+                try {
+                    val baseTime = list[0].timeMs
+                    val startWallTime = System.currentTimeMillis()
+                    val it = list.iterator()
+                    while (it.hasNext()) {
+                        val pkt = it.next()
+                        while (true) {
+                            if (!running.get() ||
+                                Thread.currentThread().isInterrupted ||
+                                NetworkFeatures.teleportGeneration() != gen ||
+                                NetworkFeatures.teleportState() != 2
+                            ) {
+                                NetworkFeatures.finishTeleport(gen)
+                                return@submit
+                            }
+                            val delay = ReplayQueue.replayDelay(
+                                pkt.timeMs,
+                                baseTime,
+                                System.currentTimeMillis(),
+                                startWallTime,
+                                speed,
+                            )
+                            if (delay <= 0L) {
+                                try {
+                                    val toSend = try {
+                                        PoseFreezeEngine.observeUplink(
+                                            (pkt.sink as? UdpFlowState)?.flowKey ?: "",
+                                            pkt.data,
+                                            true,
+                                        )
+                                    } catch (_: Exception) {
+                                        pkt.data
+                                    }
+                                    pkt.sink.send(toSend)
+                                } catch (e: Exception) {
+                                    if (running.get()) Log.w(TAG, "Replay send failed: $e")
+                                    return@submit
+                                }
+                                break
+                            }
+                            Thread.sleep(minOf(delay, 20L))
+                        }
+                    }
+                    NetworkFeatures.finishTeleport(gen)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    NetworkFeatures.finishTeleport(gen)
+                }
+            }
+        } catch (_: Exception) {
+            NetworkFeatures.finishTeleport(gen)
         }
     }
 
@@ -344,16 +430,10 @@ class PacketTunnelEngine(
                     // === ESP detection (inbound: server → game) ===
                     // GameProtocolEngine.processUdp luôn chạy để detect phase
                     try { GameProtocolEngine.processUdp(flowKey, data, false) } catch (_: Exception) {}
-                    // PoseFreezeEngine chỉ hoạt động khi INGAME; SkinPacketModifier chỉ chạy khi user bấm APPLY SKIN
-                    val modified = if (GamePhaseDetector.isIngame()) {
-                        (try { PoseFreezeEngine.process(flowKey, data, false) } catch (_: Exception) { null })
-                            ?: if (SkinPacketModifier.isActive()) {
-                                try { SkinPacketModifier.processUdpServerToClient(flowKey, data) } catch (_: Exception) { null }
-                            } else null
-                    } else if (SkinPacketModifier.isActive()) {
-                        try { SkinPacketModifier.processUdpServerToClient(flowKey, data) } catch (_: Exception) { null }
-                    } else null
-                    val out = modified ?: data
+                    // PoseFreezeEngine chỉ hoạt động khi INGAME
+                    val out = if (GamePhaseDetector.isIngame()) {
+                        try { PoseFreezeEngine.transformDownlink(flowKey, data) } catch (_: Exception) { data }
+                    } else data
 
                     // Inject về TUN
                     writeTun(buildUdpPkt(serverIp, serverPort, clientIp, clientPort, out))
@@ -551,8 +631,18 @@ class PacketTunnelEngine(
         }
     }
 
-    class UdpFlowState {
+    class UdpFlowState(
+        val flowKey: String = "",
+        val dstIp: String = "",
+        val dstPort: Int = 0,
+    ) : ReplayQueue.Sink {
         var socket: DatagramSocket? = null
         @Volatile var lastUsed = System.currentTimeMillis()
+        @Volatile var gameEndpoint = false
+
+        override fun send(data: ByteArray) {
+            val sock = socket ?: return
+            sock.send(DatagramPacket(data, data.size, InetAddress.getByName(dstIp), dstPort))
+        }
     }
 }

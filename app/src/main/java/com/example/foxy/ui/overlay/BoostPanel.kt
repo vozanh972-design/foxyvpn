@@ -52,6 +52,7 @@ data class BoostState(
     val magnet: Boolean = false,
     val teleport: Boolean = false,
     val speed: Int = 3,
+    val teleportState: Int = 0,
 )
 
 /** Nội dung tab "Tăng tốc" — thay thế Chế độ ghim bằng bộ Features của Pigboy. */
@@ -79,18 +80,18 @@ internal fun BoostContent(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        SectionHeader("FREEZE & LAG")
+        SectionHeader("FREEZE PROTOCOL")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
                 title = "Freeze",
-                subtitle = "Đóng băng thủ công",
+                subtitle = "Hiện nút nổi khóa vị trí",
                 checked = boost.manualFreeze,
                 onToggle = { onChange(boost.copy(manualFreeze = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
                 title = "Auto Freeze",
-                subtitle = "Đóng băng khi không bắn",
+                subtitle = "Tự động đóng băng",
                 checked = boost.autoFreeze,
                 onToggle = { onChange(boost.copy(autoFreeze = it)) },
                 modifier = Modifier.weight(1f),
@@ -99,63 +100,73 @@ internal fun BoostContent(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
                 title = "Aim Lag",
-                subtitle = "Khựng khi mở ngắm",
+                subtitle = "Giữ vị trí khi bắn",
                 checked = boost.aimLag,
                 onToggle = { onChange(boost.copy(aimLag = it)) },
                 modifier = Modifier.weight(1f),
             )
             FeatureToggleCard(
                 title = "Scope Freeze",
-                subtitle = "Đóng băng lúc ngắm",
+                subtitle = "Giữ vị trí khi ngắm",
                 checked = boost.scopeFreeze,
                 onToggle = { onChange(boost.copy(scopeFreeze = it)) },
                 modifier = Modifier.weight(1f),
             )
         }
 
-        SectionHeader("NETWORK FEATURES")
+        SectionHeader("NETWORK")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             FeatureToggleCard(
-                title = "Ghost",
-                subtitle = "Giữ vị trí tàng hình",
-                checked = boost.ghost,
-                onToggle = { onChange(boost.copy(ghost = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                title = "Under",
-                subtitle = "Chui đất (hạ trục Y)",
-                checked = boost.under,
-                onToggle = { onChange(boost.copy(under = it)) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            FeatureToggleCard(
-                title = "Wall",
-                subtitle = "Xuyên tường",
-                checked = boost.wall,
-                onToggle = { onChange(boost.copy(wall = it)) },
-                modifier = Modifier.weight(1f),
-            )
-            FeatureToggleCard(
-                title = "Magnet",
-                subtitle = "Hút đạn khi bắn",
+                title = "Magnetic",
+                subtitle = "Kéo hướng ngắm khi bắn/ngắm",
                 checked = boost.magnet,
                 onToggle = { onChange(boost.copy(magnet = it)) },
                 modifier = Modifier.weight(1f),
             )
+            FeatureToggleCard(
+                title = "Ghost Hacker",
+                subtitle = "LOCK POS.",
+                checked = boost.ghost,
+                onToggle = { onChange(boost.copy(ghost = it)) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FeatureToggleCard(
+                title = "Under Player",
+                subtitle = "Chui đất (nhả khi bắn/ngắm)",
+                checked = boost.under,
+                onToggle = { onChange(boost.copy(under = it)) },
+                modifier = Modifier.weight(1f),
+            )
+            FeatureToggleCard(
+                title = "Wall Pass",
+                subtitle = "Xuyên tường theo hướng nhìn",
+                checked = boost.wall,
+                onToggle = { onChange(boost.copy(wall = it)) },
+                modifier = Modifier.weight(1f),
+            )
         }
 
+        val tpStatusLabel = when (boost.teleportState) {
+            1 -> "Đang giữ gói (${boost.speed}x)"
+            2 -> "Đang phát lại..."
+            else -> "Sẵn sàng (${boost.speed}x)"
+        }
         FeatureToggleCard(
             title = "Teleport",
-            subtitle = "Dịch chuyển theo hướng nhìn (${boost.speed * 5}m)",
+            subtitle = "Giữ & phát lại · $tpStatusLabel",
             checked = boost.teleport,
-            onToggle = { onChange(boost.copy(teleport = it)) },
+            onToggle = { onChange(boost.copy(teleport = it, teleportState = if (it) boost.teleportState else 0)) },
             modifier = Modifier.fillMaxWidth(),
         )
 
         if (boost.teleport) {
+            val tpButtonText = when (boost.teleportState) {
+                1 -> "Phát lại (${boost.speed}x)"
+                2 -> "Hủy phát lại"
+                else -> "Bắt đầu giữ"
+            }
             Column(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
@@ -168,17 +179,22 @@ internal fun BoostContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tốc độ / Khoảng cách", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Tốc độ phát lại", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${boost.speed} (${boost.speed * 5}m)", color = VeilColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("${boost.speed}x", color = VeilColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(VeilColors.Accent)
+                                .background(if (boost.teleportState == 1) Color(0xFFEF4444) else VeilColors.Accent)
                                 .clickable(role = Role.Button, onClick = onTeleportTrigger)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         ) {
-                            Text("Dịch chuyển", color = VeilColors.Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                tpButtonText,
+                                color = if (boost.teleportState == 1) Color.White else VeilColors.Ink,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

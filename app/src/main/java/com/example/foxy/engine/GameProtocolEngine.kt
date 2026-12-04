@@ -157,6 +157,77 @@ object GameProtocolEngine {
         bos.toByteArray()
     } catch (e: Exception) { null }
 
+    data class Decoded(
+        val parser: UdpSessionParser,
+        val header: ParsedHeader,
+        val payload: ByteArray,
+        val key: ByteArray?,
+        val gzipped: Boolean,
+    )
+
+    fun isGamePacket(flowKey: String, data: ByteArray): Boolean {
+        if (data.size < 8) return false
+        val parser = getOrCreate(flowKey)
+        val header = parser.parse(data, 0, data.size) ?: return false
+        val cmd = header.command
+        return (cmd in 101..105) || cmd == 137 || cmd == 138 || cmd == 2001 || cmd == 2002 || cmd == 2012
+    }
+
+    fun decode(flowKey: String, data: ByteArray): Decoded? {
+        if (data.size < 8) return null
+        val parser = getOrCreate(flowKey)
+        val header = parser.parse(data, 0, data.size) ?: return null
+        val bodyStart = header.headerSize
+        val bodyEnd = bodyStart + header.bodyLen
+        if (bodyEnd > data.size) return null
+        val rawBody = data.copyOfRange(bodyStart, bodyEnd)
+
+        var usedKey: ByteArray? = null
+        val decrypted = if ((header.flags and 1) != 0) {
+            var dec: ByteArray? = null
+            synchronized(globalKeys) {
+                for (k in globalKeys.indices.reversed()) {
+                    val key = globalKeys[k]
+                    val attempt = TeaCipher.decryptCbc(rawBody, key)
+                    if (attempt != null) {
+                        dec = attempt
+                        usedKey = key
+                        break
+                    }
+                }
+            }
+            dec ?: return null
+        } else {
+            rawBody
+        }
+
+        val wasGzip = isGzip(decrypted)
+        val payload = if (wasGzip) gunzip(decrypted) ?: decrypted else decrypted
+        return Decoded(parser, header, payload, usedKey, wasGzip)
+    }
+
+    fun encode(decoded: Decoded, newPayload: ByteArray): ByteArray? {
+        val body = if (decoded.gzipped) {
+            gzip(newPayload) ?: return null
+        } else {
+            newPayload
+        }
+        return if ((decoded.header.flags and 1) != 0) {
+            val key = decoded.key ?: return null
+            TeaCipher.encryptCbc(body, key)
+        } else {
+            body
+        }
+    }
+
+    private fun gzip(data: ByteArray): ByteArray? = try {
+        val bos = ByteArrayOutputStream(data.size)
+        java.util.zip.GZIPOutputStream(bos).use { it.write(data) }
+        bos.toByteArray()
+    } catch (_: Exception) {
+        null
+    }
+
     private fun decodeBody(header: ParsedHeader, data: ByteArray): ByteArray? {
         val bodyStart = header.headerSize
         val bodyEnd   = bodyStart + header.bodyLen
@@ -182,11 +253,6 @@ object GameProtocolEngine {
             }
         }
     }
-
-    fun getParser(flowKey: String): UdpSessionParser? = sessions[flowKey]
-
-    fun getGlobalKeysSnapshot(): List<ByteArray> =
-        synchronized(globalKeys) { globalKeys.toList() }
 
     fun reset() {
         sessions.clear()
