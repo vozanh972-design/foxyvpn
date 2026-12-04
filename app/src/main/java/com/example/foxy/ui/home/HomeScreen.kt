@@ -194,7 +194,6 @@ fun HomeScreen(
                     )
                 }
             }
-        }
 
         // ─── Status Strip: OFFLINE/CONNECTED + UPTIME ──────────────
         Row(
