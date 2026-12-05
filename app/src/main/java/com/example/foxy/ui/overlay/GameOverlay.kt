@@ -698,7 +698,7 @@ private fun EagleEyeContent(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("00 · MẮT THẦN (ESP MOCO)", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                Text("00 · MẮT THẦN (ESP)", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
                 Text(if (enabled) "Đang mở các chức năng bên dưới" else "Bật để sử dụng các mục bên dưới", color = Color(0xFF7E7E8C), fontSize = 10.sp)
             }
             Box(
