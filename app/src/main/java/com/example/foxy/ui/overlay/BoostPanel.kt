@@ -42,6 +42,7 @@ private val Soft = Color(0xFF9FB3B6)
  * Toàn bộ tính năng network / freeze port từ Pigboy Proxy 3.3.10.
  */
 data class BoostState(
+    val aim: Boolean = false,
     val manualFreeze: Boolean = false,
     val autoFreeze: Boolean = false,
     val aimLag: Boolean = false,
@@ -80,6 +81,16 @@ internal fun BoostContent(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
+        SectionHeader("AIM")
+        FeatureToggleCard(
+            index = "00",
+            title = "AIM",
+            subtitle = "Bật / tắt hỗ trợ ngắm",
+            checked = boost.aim,
+            onToggle = { onChange(boost.copy(aim = it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
         SectionHeader("01–04 · FREEZE PROTOCOL")
         FeatureToggleCard(
             index = "01",

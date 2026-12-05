@@ -165,8 +165,8 @@ fun GameOverlay(
     onFovRadiusChange: (Float) -> Unit = {},
     onLineChange: (Boolean) -> Unit = {},
     onPlayerCountChange: (Boolean) -> Unit = {},
-    widthScale: Float = 0.75f,
-    heightScale: Float = 1.18f,
+    widthScale: Float = 1.00f,
+    heightScale: Float = 1.25f,
     onSizeChange: (Float, Float) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     panelScale: Float = PANEL_SCALE,
@@ -321,7 +321,7 @@ private fun AimContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("AIM LEVEL", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                    Text("MỨC ĐỘ AIM", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
                     Text("$percent%", color = VeilColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
                 Slider(
@@ -384,7 +384,7 @@ private fun AimContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        "⚠ HIGH LEVEL WARNING (≥ 50%)",
+                        "⚠ CẢNH BÁO MỨC CAO (≥ 50%)",
                         color = Color(0xFFEF4444),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
@@ -408,7 +408,7 @@ private fun AimContent(
                                 .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("CANCEL", color = Color(0xFF9A9AA6), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Text("HỦY", color = Color(0xFF9A9AA6), fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                         Box(
                             Modifier.weight(1f)
@@ -422,7 +422,7 @@ private fun AimContent(
                                 .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("CONFIRM", color = Color(0xFF0B0B0D), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Text("XÁC NHẬN", color = Color(0xFF0B0B0D), fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -481,7 +481,8 @@ private fun Rail(selected: OverlayTab, onSelect: (OverlayTab) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        OverlayTab.entries.forEach { t ->
+        // Tạm thời ẩn tab hình đầu lâu (Aim) theo yêu cầu
+        OverlayTab.entries.filter { it != OverlayTab.Aim }.forEach { t ->
             val on = t == selected
             Box(
                 Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CutCornerShape(5.dp))
@@ -697,7 +698,7 @@ private fun EagleEyeContent(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("00 · EAGLE EYE (ESP)", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                Text("00 · MẮT THẦN (ESP MOCO)", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
                 Text(if (enabled) "Đang mở các chức năng bên dưới" else "Bật để sử dụng các mục bên dưới", color = Color(0xFF7E7E8C), fontSize = 10.sp)
             }
             Box(
@@ -726,21 +727,21 @@ private fun EagleEyeContent(
         ) {
             EagleEyeOptionRow(
                 index = "01",
-                title = "DISTANCE",
+                title = "KHOẢNG CÁCH",
                 subtitle = "Hiện khoảng cách [ID] Xm và thanh máu",
                 checked = distanceEnabled,
                 onToggle = onDistanceToggle,
             )
             EagleEyeOptionRow(
                 index = "02",
-                title = "PLAYER COUNT",
+                title = "BÁO PLAYER",
                 subtitle = "Hiện số lượng địch căn giữa phía trên",
                 checked = playerCountEnabled,
                 onToggle = onPlayerCountToggle,
             )
             EagleEyeOptionRow(
                 index = "03",
-                title = "ESP BOX",
+                title = "KHUNG BOX",
                 subtitle = "Hiện khung hộp phát sáng quanh mục tiêu",
                 checked = boxEnabled,
                 onToggle = onBoxToggle,
@@ -761,7 +762,7 @@ private fun EagleEyeContent(
             )
             EagleEyeOptionRow(
                 index = "06",
-                title = "FOV CIRCLE",
+                title = "VÒNG TÂM FOV",
                 subtitle = "Vòng tròn căn giữa màn hình",
                 checked = fovEnabled,
                 onToggle = onFovToggle,
@@ -779,7 +780,7 @@ private fun EagleEyeContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("FOV RADIUS", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("KÍCH THƯỚC VÒNG TÂM", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text("${fovRadiusDp.roundToInt()} dp", color = VeilColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Black)
                     }
                     Slider(
@@ -804,7 +805,7 @@ private fun EagleEyeContent(
             }
             EagleEyeOptionRow(
                 index = "07",
-                title = "ESP LINE",
+                title = "ĐƯỜNG CHỈ (LINE)",
                 subtitle = "Kẻ đường nối tới mục tiêu",
                 checked = lineEnabled,
                 onToggle = onLineToggle,
@@ -870,26 +871,26 @@ private fun SettingsContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("MENU SIZE", fontSize = 11.sp, letterSpacing = 0.8.sp, color = Soft)
+            Text("KÍCH THƯỚC MENU", fontSize = 11.sp, letterSpacing = 0.8.sp, color = Soft)
             Text(
-                "RESET",
+                "Đặt lại",
                 color = VeilColors.Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) { onSizeChange(0.75f, 1.18f) }
+                    .clickable(role = Role.Button) { onSizeChange(1.00f, 1.25f) }
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
         SizeSliderCard(
-            label = "WIDTH",
+            label = "Chiều ngang",
             value = widthScale,
             onValueChange = { onSizeChange(it, heightScale) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
         SizeSliderCard(
-            label = "HEIGHT",
+            label = "Chiều cao",
             value = heightScale,
             onValueChange = { onSizeChange(widthScale, it) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -950,9 +951,9 @@ private fun StatsCard(state: GameOverlayState, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        StatRow("REMAINING", state.expiryLabel)
-        StatRow("DOWNLINK", mbps(state.downloadMbps))
-        StatRow("UPLINK", mbps(state.uploadMbps))
+        StatRow("Còn lại", state.expiryLabel)
+        StatRow("Tốc độ tải xuống", mbps(state.downloadMbps))
+        StatRow("Tốc độ tải lên", mbps(state.uploadMbps))
     }
 }
 
@@ -981,7 +982,7 @@ private fun DisconnectButton(isConnected: Boolean, onClick: () -> Unit) {
     ) {
         Icon(Icons.Rounded.PowerSettingsNew, null, Modifier.size(18.dp), tint = textAndIconColor)
         Text(
-            if (isConnected) "DISCONNECT" else "CONNECT",
+            if (isConnected) "Ngắt kết nối" else "Bật kết nối",
             color = textAndIconColor,
             fontWeight = FontWeight.Bold,
         )

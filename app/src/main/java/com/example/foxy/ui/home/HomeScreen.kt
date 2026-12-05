@@ -175,6 +175,24 @@ fun HomeScreen(
                     )
                 }
             }
+
+                Box(
+                    modifier = Modifier
+                        .clip(CutCornerShape(4.dp))
+                        .background(FoxyColors.Surface)
+                        .border(1.dp, FoxyColors.Border, CutCornerShape(4.dp))
+                        .clickable(onClick = onServerClick)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = state.serverCountryCode,
+                        color = FoxyColors.Ink,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.sp,
+                    )
+                }
             }
 
         // ─── Status Strip: OFFLINE/CONNECTED + UPTIME ──────────────
@@ -317,9 +335,9 @@ fun HomeScreen(
 
                 Text(
                     text = when {
-                        isOn -> "Đang bảo vệ đường truyền · Menu nổi sẵn sàng"
-                        isBusy -> "Đang khởi tạo kết nối VPN..."
-                        else -> "Chạm vào lõi hoặc nút bên dưới để kết nối"
+                        isOn -> "TUNNEL ACTIVE · OVERLAY READY"
+                        isBusy -> "INITIALIZING VPN INTERFACE..."
+                        else -> "TAP CORE OR BUTTON BELOW TO CONNECT"
                     },
                     color = FoxyColors.Muted,
                     fontSize = 10.sp,
@@ -444,7 +462,7 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = if (isOn) "Chạm để tắt kết nối & menu nổi" else "Bật đường truyền bảo vệ & menu nổi trong game",
+                    text = if (isOn) "tap to stop tunnel & floating overlay" else "starts protected tunnel & in-game hud",
                     color = if (isOn) FoxyColors.Muted else FoxyColors.Bg.copy(alpha = 0.78f),
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
@@ -745,6 +763,7 @@ fun ManageScreen(
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
+            LanguagePill(currentLang = currentLang, onToggle = onLanguageToggle)
         }
 
         // THIS DEVICE / KEY STATUS card
