@@ -198,14 +198,17 @@ fun GameOverlay(
                 )
                 val content = Modifier.weight(1f).fillMaxWidth()
                 var aimEnabled by remember { mutableStateOf(false) }
-                var aimPercent by remember { mutableIntStateOf(50) }
+                var aimPercent by remember { mutableIntStateOf(30) }
+                var highAimConfirmed by remember { mutableStateOf(false) }
                 when (tab) {
                     OverlayTab.Home -> HomeContent(state, onDisconnect, onPriorityChange, onServerClick, onLanguageClick, content)
                     OverlayTab.Aim -> AimContent(
                         enabled = aimEnabled,
                         percent = aimPercent,
+                        highAimConfirmed = highAimConfirmed,
                         onToggle = { aimEnabled = it },
                         onPercentChange = { aimPercent = it },
+                        onConfirmHighAim = { highAimConfirmed = true },
                         modifier = content,
                     )
                     OverlayTab.Boost -> BoostContent(boost, onBoostChange, onTeleportTrigger, content)
@@ -241,13 +244,40 @@ fun GameOverlay(
 private fun AimContent(
     enabled: Boolean,
     percent: Int,
+    highAimConfirmed: Boolean,
     onToggle: (Boolean) -> Unit,
     onPercentChange: (Int) -> Unit,
+    onConfirmHighAim: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
+    var showWarning by remember { mutableStateOf(false) }
+    var pendingPercent by remember { mutableIntStateOf(50) }
     val cardShape = androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+    fun requestPercent(target: Int) {
+        val snapped = target.coerceIn(0, 100)
+        if (snapped >= 50 && !highAimConfirmed) {
+            pendingPercent = snapped
+            if (percent >= 50) onPercentChange(40)
+            showWarning = true
+        } else {
+            showWarning = false
+            onPercentChange(snapped)
+        }
+    }
+
+    Column(
+        modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+            }
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(
             Modifier.fillMaxWidth().height(52.dp)
                 .clip(cardShape)
@@ -283,8 +313,8 @@ private fun AimContent(
                     .clip(cardShape)
                     .background(Color(0xFF121216))
                     .border(1.dp, Color(0xFF26262F), cardShape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -298,7 +328,7 @@ private fun AimContent(
                     value = percent.toFloat(),
                     onValueChange = { raw ->
                         val snapped = ((raw / 10f).roundToInt() * 10).coerceIn(0, 100)
-                        onPercentChange(snapped)
+                        requestPercent(snapped)
                     },
                     valueRange = 0f..100f,
                     steps = 9,
@@ -329,7 +359,7 @@ private fun AimContent(
                                 .clip(androidx.compose.foundation.shape.CutCornerShape(4.dp))
                                 .background(if (active) VeilColors.Accent else Color(0xFF18181E))
                                 .border(1.dp, if (active) VeilColors.Accent else Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(4.dp))
-                                .clickable { onPercentChange(p) }
+                                .clickable { requestPercent(p) }
                                 .padding(vertical = 5.dp),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -339,6 +369,60 @@ private fun AimContent(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
                             )
+                        }
+                    }
+                }
+            }
+
+            if (showWarning && !highAimConfirmed) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(cardShape)
+                        .background(Color(0xFF23130E))
+                        .border(1.dp, Color(0xFFEF4444), cardShape)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        "⚠ CẢNH BÁO MỨC CAO (≥ 50%)",
+                        color = Color(0xFFEF4444),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.8.sp,
+                    )
+                    Text(
+                        "Kéo lên $pendingPercent% có thể gây rung/giật tâm mạnh. Bạn có chắc muốn tiếp tục?",
+                        color = Color(0xFFF4F4F6),
+                        fontSize = 10.5.sp,
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            Modifier.weight(1f)
+                                .clip(androidx.compose.foundation.shape.CutCornerShape(4.dp))
+                                .background(Color(0xFF18181E))
+                                .border(1.dp, Color(0xFF3A3A46), androidx.compose.foundation.shape.CutCornerShape(4.dp))
+                                .clickable { showWarning = false }
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("HỦY", color = Color(0xFF9A9AA6), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
+                        Box(
+                            Modifier.weight(1f)
+                                .clip(androidx.compose.foundation.shape.CutCornerShape(4.dp))
+                                .background(VeilColors.Accent)
+                                .clickable {
+                                    onConfirmHighAim()
+                                    showWarning = false
+                                    onPercentChange(pendingPercent)
+                                }
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("XÁC NHẬN", color = Color(0xFF0B0B0D), fontSize = 11.sp, fontWeight = FontWeight.Black)
                         }
                     }
                 }
