@@ -155,7 +155,7 @@ fun KeyScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "NO ACCOUNT. NO PASSWORD. JUST YOUR KEY.",
+                    text = "Không tài khoản. Không mật khẩu. Chỉ cần Key.",
                     color = FoxyColors.Muted,
                     fontSize = 9.5.sp,
                     fontFamily = FontFamily.Monospace,
@@ -331,7 +331,7 @@ fun KeyScreen(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = "your time starts when you connect.",
+                text = "Thời gian bắt đầu tính khi bạn kết nối.",
                 color = FoxyColors.Muted.copy(alpha = 0.65f),
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
