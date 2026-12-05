@@ -44,6 +44,11 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,8 +113,24 @@ data class GameOverlayState(
     val isConnected: Boolean = true,
 )
 
+private val SkullIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "Skull",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).addPath(
+        pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(
+            "M12 2C7.58 2 4 5.36 4 9.5c0 2.58 1.24 4.86 3.14 6.23V19c0 .55.45 1 1 1h1.2v-2.2h1.4V20h2.5v-2.2h1.4V20h1.2c.55 0 1-.45 1-1v-3.27C18.76 14.36 20 12.08 20 9.5 20 5.36 16.42 2 12 2zM8.8 13.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4zm6.4 0a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4z"
+        ).toNodes(),
+        fill = androidx.compose.ui.graphics.SolidColor(Color.White),
+    ).build()
+}
+
 enum class OverlayTab(val icon: ImageVector, val label: String) {
     Home(Icons.Rounded.Home, "Trang chủ"),
+    Aim(SkullIcon, "Aim"),
     Boost(Icons.Rounded.Bolt, "Tăng tốc"),
     EagleEye(Icons.Rounded.Visibility, "Mắt thần"),
     Settings(Icons.Rounded.Settings, "Cài đặt"),
@@ -176,8 +197,17 @@ fun GameOverlay(
                     onDismiss = onDismissOverlay,
                 )
                 val content = Modifier.weight(1f).fillMaxWidth()
+                var aimEnabled by remember { mutableStateOf(false) }
+                var aimPercent by remember { mutableIntStateOf(50) }
                 when (tab) {
                     OverlayTab.Home -> HomeContent(state, onDisconnect, onPriorityChange, onServerClick, onLanguageClick, content)
+                    OverlayTab.Aim -> AimContent(
+                        enabled = aimEnabled,
+                        percent = aimPercent,
+                        onToggle = { aimEnabled = it },
+                        onPercentChange = { aimPercent = it },
+                        modifier = content,
+                    )
                     OverlayTab.Boost -> BoostContent(boost, onBoostChange, onTeleportTrigger, content)
                     OverlayTab.EagleEye -> EagleEyeContent(
                         enabled = state.eagleEyeEnabled,
@@ -201,6 +231,116 @@ fun GameOverlay(
                         modifier = content,
                     )
                     OverlayTab.Settings -> SettingsContent(widthScale, heightScale, onSizeChange, content)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AimContent(
+    enabled: Boolean,
+    percent: Int,
+    onToggle: (Boolean) -> Unit,
+    onPercentChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val view = LocalView.current
+    val cardShape = androidx.compose.foundation.shape.CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(52.dp)
+                .clip(cardShape)
+                .background(if (enabled) Color(0xFF1A120D) else Color(0xFF121216))
+                .border(1.dp, if (enabled) VeilColors.Accent else Color(0xFF26262F), cardShape)
+                .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text("01 · AIM", color = Color(0xFFF4F4F6), fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                Text(
+                    if (enabled) "Đang bật · Kéo tâm $percent%" else "Bật để chỉnh mức độ kéo tâm (%)",
+                    color = Color(0xFF7E7E8C),
+                    fontSize = 10.sp,
+                )
+            }
+            Box(
+                Modifier.size(34.dp, 18.dp).clip(RoundedCornerShape(2.dp))
+                    .background(if (enabled) VeilColors.Accent else Color(0xFF1E1E26))
+                    .border(1.dp, if (enabled) VeilColors.Accent else Color(0xFF32323D), RoundedCornerShape(2.dp))
+                    .padding(2.dp),
+                contentAlignment = if (enabled) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
+                Box(Modifier.size(14.dp).background(if (enabled) Color(0xFF0B0B0D) else Color(0xFF6B6B78), RoundedCornerShape(1.dp)))
+            }
+        }
+
+        if (enabled) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(cardShape)
+                    .background(Color(0xFF121216))
+                    .border(1.dp, Color(0xFF26262F), cardShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("MỨC ĐỘ AIM", color = Color(0xFFF4F4F6), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+                    Text("$percent%", color = VeilColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                }
+                Slider(
+                    value = percent.toFloat(),
+                    onValueChange = { raw ->
+                        val snapped = ((raw / 10f).roundToInt() * 10).coerceIn(0, 100)
+                        onPercentChange(snapped)
+                    },
+                    valueRange = 0f..100f,
+                    steps = 9,
+                    colors = SliderDefaults.colors(
+                        thumbColor = VeilColors.Accent,
+                        activeTrackColor = VeilColors.Accent,
+                        inactiveTrackColor = Color(0xFF26262F),
+                        activeTickColor = Color(0xFF0B0B0D),
+                        inactiveTickColor = Color(0xFF3A3A46),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                view.parent?.requestDisallowInterceptTouchEvent(true)
+                            }
+                        },
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(0, 30, 50, 80, 100).forEach { p ->
+                        val active = percent == p
+                        Box(
+                            Modifier.weight(1f)
+                                .clip(androidx.compose.foundation.shape.CutCornerShape(4.dp))
+                                .background(if (active) VeilColors.Accent else Color(0xFF18181E))
+                                .border(1.dp, if (active) VeilColors.Accent else Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(4.dp))
+                                .clickable { onPercentChange(p) }
+                                .padding(vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "$p%",
+                                color = if (active) Color(0xFF0B0B0D) else Color(0xFF9A9AA6),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -249,24 +389,24 @@ fun PingChip(
 @Composable
 private fun Rail(selected: OverlayTab, onSelect: (OverlayTab) -> Unit) {
     Column(
-        Modifier.width(52.dp).fillMaxHeight()
+        Modifier.width(50.dp).fillMaxHeight()
             .clip(androidx.compose.foundation.shape.CutCornerShape(8.dp))
             .background(Color(0xFF121216))
             .border(1.dp, Color(0xFF26262F), androidx.compose.foundation.shape.CutCornerShape(8.dp))
-            .padding(6.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+            .padding(5.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         OverlayTab.entries.forEach { t ->
             val on = t == selected
             Box(
-                Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CutCornerShape(5.dp))
+                Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CutCornerShape(5.dp))
                     .background(if (on) VeilColors.Accent.copy(alpha = 0.18f) else Color.Transparent)
                     .border(1.dp, if (on) VeilColors.Accent.copy(alpha = 0.65f) else Color.Transparent, androidx.compose.foundation.shape.CutCornerShape(5.dp))
                     .clickable(role = Role.Tab) { onSelect(t) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(t.icon, t.label, Modifier.size(22.dp), tint = if (on) VeilColors.Accent else Soft)
+                Icon(t.icon, t.label, Modifier.size(20.dp), tint = if (on) VeilColors.Accent else Soft)
             }
         }
     }
