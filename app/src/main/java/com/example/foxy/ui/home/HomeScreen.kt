@@ -579,8 +579,7 @@ fun FoxyBottomNavBar(
 ) {
     val items = listOf(
         Triple(0, "HOME", Icons.Rounded.Home),
-        Triple(1, "FEATURES", Icons.Rounded.Tune),
-        Triple(2, "MANAGE", Icons.Rounded.ViewAgenda),
+        Triple(1, "MANAGE", Icons.Rounded.ViewAgenda),
     )
     Column(
         modifier = modifier
@@ -737,8 +736,8 @@ fun ManageScreen(
     licenseKey: String,
     currentLang: String = "vi",
     onLanguageToggle: () -> Unit = {},
-    onAccountClick: () -> Unit,
-    onAdvancedClick: () -> Unit,
+    onTelegramClick: () -> Unit = {},
+    onZaloClick: () -> Unit = {},
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -808,11 +807,11 @@ fun ManageScreen(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(18.dp))
 
-        // TARGET GAME selector
+        // COMMUNITY (1 row Telegram, 1 row Zalo)
         Text(
-            text = "TARGET GAME",
+            text = "COMMUNITY",
             color = FoxyColors.Muted,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -820,55 +819,21 @@ fun ManageScreen(
             letterSpacing = 1.4.sp,
             modifier = Modifier.padding(bottom = 8.dp),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GameOption.entries.forEach { game ->
-                val selected = game == selectedGame
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CutCornerShape(6.dp))
-                        .background(if (selected) FoxyColors.OrangeTint else FoxyColors.Surface)
-                        .border(
-                            1.dp,
-                            if (selected) FoxyColors.Orange else FoxyColors.Border,
-                            CutCornerShape(6.dp),
-                        )
-                        .clickable { onSelectGame(game) }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = game.code,
-                        color = if (selected) FoxyColors.Orange else FoxyColors.Ink,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        // ACCOUNT & SETTINGS rows
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ManageActionRow(
-                tag = "A",
-                title = "ACCOUNT & LICENSE",
-                subtitle = "Xem thông tin gói và key kích hoạt",
-                onClick = onAccountClick,
+                tag = "T",
+                title = "TELEGRAM",
+                subtitle = "Kênh thông báo & hỗ trợ Telegram",
+                onClick = onTelegramClick,
             )
             ManageActionRow(
-                tag = "S",
-                title = "SETTINGS & LANGUAGE",
-                subtitle = "Ngôn ngữ, giao diện, tùy chọn kết nối",
-                onClick = onAdvancedClick,
+                tag = "Z",
+                title = "ZALO",
+                subtitle = "Nhóm hỗ trợ & cập nhật Zalo",
+                onClick = onZaloClick,
             )
         }
 

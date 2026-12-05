@@ -275,29 +275,7 @@ class MainActivity : ComponentActivity() {
                                                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                                             ) {
                                                                 when (mainTab) {
-                                                                    1 -> com.example.foxy.ui.home.FeaturesScreen(
-                                                                        boost = boostState,
-                                                                        currentLang = currentLang,
-                                                                        onLanguageToggle = {
-                                                                            val next = if (currentLang == "vi") "en" else "vi"
-                                                                            currentLang = next
-                                                                            keyStore.setLanguage(next)
-                                                                        },
-                                                                        onBoostChange = { nb ->
-                                                                            boostState = nb
-                                                                            com.example.foxy.ui.overlay.OverlayService.boostFlow.value = nb
-                                                                            com.example.foxy.ui.overlay.OverlayService.applyBoostState(nb)
-                                                                        },
-                                                                        onTeleportTrigger = {
-                                                                            com.example.foxy.engine.NetworkFeatures.nextTeleport()
-                                                                            val updated = boostState.copy(
-                                                                                teleportState = com.example.foxy.engine.NetworkFeatures.teleportState(),
-                                                                            )
-                                                                            boostState = updated
-                                                                            com.example.foxy.ui.overlay.OverlayService.boostFlow.value = updated
-                                                                        },
-                                                                    )
-                                                                    2 -> com.example.foxy.ui.home.ManageScreen(
+                                                                    1 -> com.example.foxy.ui.home.ManageScreen(
                                                                         selectedGame = homeState.selectedGame,
                                                                         onSelectGame = { vm.selectGame(it) },
                                                                         isVip = isVip,
@@ -308,8 +286,22 @@ class MainActivity : ComponentActivity() {
                                                                             currentLang = next
                                                                             keyStore.setLanguage(next)
                                                                         },
-                                                                        onAccountClick = { showAccount = true },
-                                                                        onAdvancedClick = { showAdvanced = true },
+                                                                        onTelegramClick = {
+                                                                            runCatching {
+                                                                                context.startActivity(
+                                                                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me"))
+                                                                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                                                )
+                                                                            }
+                                                                        },
+                                                                        onZaloClick = {
+                                                                            runCatching {
+                                                                                context.startActivity(
+                                                                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://zalo.me"))
+                                                                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                                                )
+                                                                            }
+                                                                        },
                                                                         onLogout = {
                                                                             keyStore.clear()
                                                                             isActivated = false
@@ -318,7 +310,7 @@ class MainActivity : ComponentActivity() {
                                                                     )
                                                                     else -> HomeRoute(
                                                                         viewModel     = vm,
-                                                                        onMenuClick   = { mainTab = 2 },
+                                                                        onMenuClick   = { mainTab = 1 },
                                                                         onServerClick = { showPicker = true },
                                                                         showBottomNav = false,
                                                                         isDarkTheme   = isDarkTheme,
@@ -368,14 +360,15 @@ private fun GamePickerSheet(
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = com.example.foxy.ui.theme.FoxyColors.Surface,
+        contentColor = com.example.foxy.ui.theme.FoxyColors.Ink,
+        shape = androidx.compose.foundation.shape.CutCornerShape(topStart = 14.dp, topEnd = 14.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -383,24 +376,25 @@ private fun GamePickerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Chọn phiên bản game",
-                    fontWeight = FontWeight.Bold,
-                    color = VeilColors.Ink,
-                    fontSize = 18.sp,
+                    text = "CHỌN PHIÊN BẢN GAME",
+                    fontWeight = FontWeight.Black,
+                    color = com.example.foxy.ui.theme.FoxyColors.Ink,
+                    fontSize = 16.sp,
+                    letterSpacing = 1.sp,
                 )
                 TextButton(onClick = onClose) {
-                    Text("Đóng", color = VeilColors.AccentText, fontWeight = FontWeight.SemiBold)
+                    Text("Đóng", color = com.example.foxy.ui.theme.FoxyColors.Orange, fontWeight = FontWeight.Bold)
                 }
             }
             GameOption.entries.forEach { game ->
                 val on = game == selected
-                val shape = RoundedCornerShape(16.dp)
+                val shape = androidx.compose.foundation.shape.CutCornerShape(topStart = 6.dp, bottomEnd = 6.dp)
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(shape)
-                        .background(if (on) VeilColors.AccentTint else VeilColors.Background)
-                        .border(1.5.dp, if (on) VeilColors.Accent else VeilColors.Border, shape)
+                        .background(if (on) com.example.foxy.ui.theme.FoxyColors.OrangeTint else com.example.foxy.ui.theme.FoxyColors.Bg)
+                        .border(1.dp, if (on) com.example.foxy.ui.theme.FoxyColors.Orange else com.example.foxy.ui.theme.FoxyColors.Border, shape)
                         .clickable { onSelect(game) }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -408,10 +402,10 @@ private fun GamePickerSheet(
                 ) {
                     CountryFlag(game.code, 38.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(game.displayName, fontWeight = FontWeight.Bold, color = VeilColors.Ink, fontSize = 15.sp)
-                        Text("Tự động", color = VeilColors.Muted, fontSize = 12.sp)
+                        Text(game.displayName, fontWeight = FontWeight.Bold, color = com.example.foxy.ui.theme.FoxyColors.Ink, fontSize = 15.sp)
+                        Text("Tự động", color = com.example.foxy.ui.theme.FoxyColors.Muted, fontSize = 12.sp)
                     }
-                    if (on) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(22.dp), tint = VeilColors.AccentText)
+                    if (on) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(22.dp), tint = com.example.foxy.ui.theme.FoxyColors.Orange)
                 }
             }
         }
